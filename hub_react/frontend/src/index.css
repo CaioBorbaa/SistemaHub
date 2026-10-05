@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+/* Cores da marca — use como bg-brand, text-brand-dark, ring-brand etc. */
+@theme {
+  --color-brand: #ff7b00;
+  --color-brand-dark: #ea580c;
+  --color-brand-darker: #c2410c;
+  --color-brand-soft: #fff4e8;
+
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --animate-fade-in: fade-in 0.35s ease-out both;
+  --animate-pop-in: pop-in 0.2s ease-out both;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* --- Temas comemorativos (src/temas) --- */
+  --animate-cair: cair linear infinite;               /* enfeites no fundo */
+  --animate-atravessar: atravessar 26s linear infinite; /* personagem no cabeçalho */
+  --animate-galope: galope 0.5s ease-in-out infinite;  /* pernas das renas */
+  --animate-trote: trote 0.5s ease-in-out infinite;    /* corpo das renas */
+  --animate-voo: voo 2.4s ease-in-out infinite;        /* trenó subindo e descendo */
+  --animate-brilho: brilho 1.2s ease-in-out infinite;  /* nariz do Rudolph, estrelinhas */
+
+  @keyframes cair {
+    from { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+    to { transform: translate3d(var(--deriva, 0px), 105vh, 0) rotate(var(--giro, 0deg)); }
+  }
+  @keyframes atravessar {
+    from { left: -340px; }
+    to { left: 100%; }
+  }
+  @keyframes galope {
+    0%, 100% { transform: rotate(28deg); }
+    50% { transform: rotate(-28deg); }
+  }
+  @keyframes trote {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2.5px); }
+  }
+  @keyframes voo {
+    0%, 100% { transform: translateY(2px) rotate(-1deg); }
+    50% { transform: translateY(-3px) rotate(1deg); }
+  }
+  @keyframes brilho {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+
+  /* Ovos de Páscoa pendurados: balanço leve parado, pêndulo ao passar o mouse */
+  --animate-balanco-suave: balanco-suave 4s ease-in-out infinite;
+  --animate-pendulo: pendulo 2s ease-out;
+  @keyframes balanco-suave {
+    0%, 100% { transform: rotate(-2.5deg); }
+    50% { transform: rotate(2.5deg); }
+  }
+  @keyframes pendulo {
+    0% { transform: rotate(0deg); }
+    12% { transform: rotate(24deg); }
+    30% { transform: rotate(-18deg); }
+    48% { transform: rotate(12deg); }
+    66% { transform: rotate(-7deg); }
+    82% { transform: rotate(3deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  /* Saco de presentes (Natal): cutucada de vez em quando e chacoalho no clique */
+  --animate-cutucar: cutucar 7s ease-in-out infinite;
+  --animate-chacoalhar: chacoalhar 0.6s ease-in-out;
+  @keyframes cutucar {
+    0%, 84%, 100% { transform: rotate(0deg); }
+    87% { transform: rotate(-4deg); }
+    90% { transform: rotate(3.5deg); }
+    93% { transform: rotate(-2deg); }
+    96% { transform: rotate(1deg); }
+  }
+  @keyframes chacoalhar {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    15% { transform: rotate(-9deg) scale(1.04, 0.96); }
+    35% { transform: rotate(8deg) scale(0.97, 1.03); }
+    55% { transform: rotate(-6deg); }
+    75% { transform: rotate(3deg); }
+  }
+
+  /* Fogos de artifício no cabeçalho (Ano Novo) */
+  --animate-foguete: foguete linear infinite;
+  --animate-faisca: faisca cubic-bezier(0.15, 0.75, 0.3, 1) infinite;
+  --animate-clarao: clarao ease-out infinite;
+  @keyframes foguete {
+    0% { transform: translateY(80px); opacity: 0; }
+    4% { opacity: 1; }
+    30% { transform: translateY(0); opacity: 1; }
+    32%, 100% { transform: translateY(0); opacity: 0; }
+  }
+  @keyframes faisca {
+    0%, 30% { transform: rotate(var(--a)) translateX(0) scaleX(0.4); opacity: 0; }
+    33% { opacity: 1; }
+    72% { opacity: 0.9; }
+    100% { transform: rotate(var(--a)) translateX(var(--d)) scaleX(1); opacity: 0; }
+  }
+  @keyframes clarao {
+    0%, 29% { transform: scale(0); opacity: 0; }
+    32% { transform: scale(1); opacity: 0.9; }
+    50%, 100% { transform: scale(1.8); opacity: 0; }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-gray-100 text-gray-800 antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb { background: #b0b0b0; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #777; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

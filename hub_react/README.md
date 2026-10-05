@@ -1,0 +1,143 @@
+# Hub Tintomax — versão React + Tailwind
+
+Reescrita do Hub de Sistemas (antes em Flask + Jinja + Alpine.js), agora com **painel administrativo**.
+
+```
+hub_react/
+├── frontend/   React 19 + Vite + Tailwind CSS v4 (hub público + painel /admin)
+└── backend/    API Node.js (Express) usando o MESMO banco MySQL do sistema Flask
+```
+
+## O que tem
+
+**Hub (colaboradores)** — mesmo comportamento do sistema atual:
+- Login só com CPF (usuários ativos da tabela `usuarios`)
+- Relógio, clima da cidade (HG Brasil, com cache de 30 min), carrossel de banners (10 s)
+- Botões por categoria; a categoria **geral** aparece em todas as abas (recolhível)
+- Pesquisa com `Ctrl+K` / `Esc`, menu do usuário flutuante com "Sair"
+- Novo: popup de **aviso** e registro de **cliques** em cada sistema
+
+**Painel administrativo (`/admin`)** — CPF **+ senha**, só para níveis de acesso administrativos:
+| Tela | Funções |
+|---|---|
+| Visão geral | cliques (30 dias), acessos de hoje, colaboradores ativos, mais acessados, últimos logins |
+| Sistemas | cadastrar/editar/excluir, ícone (upload), categorias, ativar/ocultar, ordenar arrastando |
+| Categorias | criar/renomear/excluir, ordenar ("geral" é fixa) |
+| Banners | upload, ativar/ocultar, ordenar; ao clicar: nada, abrir um link ou **mostrar uma imagem no centro da tela** |
+| Avisos | popup exibido uma vez por sessão (o ativo mais recente) |
+| Temas | Páscoa, Natal e Ano Novo: automático por data, fixo ou desligado; mensagem do rodapé, efeitos e prévia |
+| Usuários | cadastro por CPF, nível de acesso, ativar/desativar, senha do painel |
+
+## Instalação
+
+Requisitos: **Node.js 20+** e acesso ao MySQL.
+
+```bash
+# 1) API
+cd backend
+npm install
+cp .env.example .env        # (já existe um .env preenchido com os dados do sistema antigo)
+npm run migrar              # prepara o banco existente — pode rodar mais de uma vez
+npm run criar-admin         # define o primeiro administrador (CPF + senha)
+
+# 2) Front-end
+cd ../frontend
+npm install
+```
+
+### O que `npm run migrar` muda no banco
+Só **acrescenta**, não apaga nada:
+- `usuarios.senha_hash` (senha do painel, com bcrypt)
+- `links.imagem` passa de BLOB para MEDIUMBLOB (BLOB corta ícones acima de 64 KB)
+- Tabelas novas: `link_cliques`, `login_log`, `avisos`, `configuracoes` (temas), `presentes` (saco de Natal)
+- `banners.popup_nome` (imagem aberta ao clicar no banner)
+
+Faça um backup antes de rodar em produção. Para instalar do zero, `database/schema.sql` tem o esquema completo.
+
+## Desenvolvimento
+
+Dois terminais:
+
+```bash
+cd backend  && npm run dev     # API em http://localhost:3001
+cd frontend && npm run dev     # site em http://localhost:5173 (repassa /api e /uploads para a API)
+```
+
+## Produção
+
+```bash
+cd frontend && npm run build   # gera frontend/dist
+cd ../backend && npm start     # a API também serve o site compilado
+```
+
+Um único processo atende tudo na porta `PORT`. Atrás de Nginx/Cloudflare, configure
+`TRUST_PROXY=1` (para pegar o IP real) e `COOKIE_SECURE=true` se o site estiver em HTTPS.
+Use um gerenciador de processos (PM2, serviço do Windows, systemd) para manter a API no ar.
+
+## Configuração (`backend/.env`)
+
+| Variável | Para quê |
+|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | banco MySQL |
+| `SESSION_SECRET` | assina o cookie de sessão — valor aleatório longo |
+| `SESSION_HOURS` | duração da sessão (padrão 12 h) |
+| `ADMIN_LEVELS` | valores de `nivel_acesso` que entram no painel (padrão `admin`; ex.: `admin,ti`) |
+| `HG_WEATHER_API_KEY` | chave da HG Brasil |
+| `WEATHER_FALLBACK_IP` | IP público usado para o clima quando o acesso vem da rede interna |
+| `TRUST_PROXY`, `COOKIE_SECURE`, `PORT` | servidor |
+
+## Personalizando
+
+- **Cores da marca**: `frontend/src/index.css`, bloco `@theme` (`--color-brand` etc.) — vira `bg-brand`, `text-brand-dark`...
+- **Logos**: `frontend/public/images/`
+- **Menu do painel**: array `MENU` em `frontend/src/admin/AdminLayout.jsx`
+- **Nova tela no admin**: crie a rota em `backend/src/routes/admin/`, registre em `backend/src/server.js`,
+  crie a página em `frontend/src/admin/pages/` e adicione em `App.jsx` + `MENU`.
+  Os componentes prontos ficam em `frontend/src/admin/ui/` (Modal, Toggle, EntradaImagem, ListaOrdenavel, toasts/confirmação).
+
+## Temas comemorativos
+
+Configurados em **/admin/temas**. No modo automático:
+
+| Tema | Período padrão |
+|---|---|
+| 🐰 Páscoa | 2 semanas antes do domingo de Páscoa até a segunda seguinte (calculado a cada ano) |
+| 🎄 Natal | 01/12 a 26/12 |
+| 🎆 Ano Novo | 27/12 a 06/01 |
+
+Os temas mudam **só o fundo da página** (degradê claro + estampa suave + enfeites caindo devagar atrás dos ícones)
+e a mensagem do rodapé. **O cabeçalho e o rodapé ficam sempre na cor da marca.**
+Cada tema pode ter período personalizado, mensagem própria e enfeites animados ligados/desligados.
+O botão **Pré-visualizar** abre o hub com o tema (só para administradores, via `?previa=`).
+As datas usam o fuso `America/Sao_Paulo` (variável `TIMEZONE` no `.env` para mudar).
+
+| Tema | No cabeçalho | Na página |
+|---|---|---|
+| 🐰 Páscoa | coelho correndo | ovos pendurados (balançam ao passar o mouse) + fundo pastel |
+| 🎄 Natal | Papai Noel no trenó com renas | árvore com galões Lukscolor/Futura (telas largas) + neve |
+| 🎆 Ano Novo | fogos de artifício | brilhos dourados no fundo |
+
+**Galões da árvore** (Natal): são as fotos dos produtos, sem fundo, em `frontend/public/temas/natal/`
+(`lukscolor.png` e `futura.png`). Para trocar o modelo, substitua o PNG (de preferência com fundo transparente)
+e ajuste a `proporcao` em `frontend/src/temas/ArvoreNatal.jsx` (objeto `LATAS`).
+A árvore fica no canto inferior esquerdo e só aparece quando sobra espaço ao lado dos ícones (telas largas).
+
+**Saco de presentes** (Natal): fica no canto inferior direito (também só em telas largas e só para quem entrou).
+Ao clicar, um produto é sorteado e pula para fora do saco. Regras: um presente por carregamento da página
+(recarregar libera outro) e o sorteio evita repetir os 3 últimos que a pessoa já viu (guardado no navegador dela).
+Os produtos são gerenciados em **/admin/temas → Saco de presentes** (tabela `presentes`). O `npm run migrar`
+cadastra os produtos iniciais de `backend/database/presentes/` se a tabela estiver vazia.
+
+**Criar um tema novo** (ex.: Festa Junina):
+1. `backend/src/temas.js` → adicione em `TEMAS` com a mensagem e a regra de datas.
+2. `frontend/src/temas/index.js` → adicione a aparência: degradê do fundo, estampa (crie em `estampas.js`)
+   e, se quiser, um efeito em `Efeitos.jsx`. Mantenha as cores claras (tons 50–200) para não competir com os ícones.
+
+## Diferenças em relação ao sistema Flask
+
+- Corrigido: no `app.py` o `redirect` após login válido estava dentro do `except` (indentação), então o login bem-sucedido não redirecionava.
+- O tipo da imagem dos ícones é detectado pelo conteúdo (antes era sempre `image/png`).
+- Banners agora ficam em `backend/uploads/banners/` (os atuais `1.jpg`, `fin.jpg` e `ti.jpg` já foram copiados).
+  Se houver outros banners cadastrados no banco, copie os arquivos de `sistema_hub/static/images/` para lá.
+- Categorias sem nenhum sistema ativo não aparecem como botão na home.
+- Rota `/debug` removida (expunha dados sem login).
