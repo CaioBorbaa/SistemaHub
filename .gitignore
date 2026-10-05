@@ -41,3 +41,7 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Repositórios Git que vieram dentro do backup legado: o histórico original
+# foi preservado como .git_original (fora do repositório)
+.git_original/
