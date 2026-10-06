@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
   ExternalLink, Images, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Menu, Sparkles, Tags, Users, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FeedbackProvider } from './ui/Feedback';
+import Carregando from '../components/Carregando';
 
 const MENU = [
   { para: '/admin', rotulo: 'Visão geral', icone: LayoutDashboard, fim: true },
@@ -123,7 +124,9 @@ export default function AdminLayout() {
             <img src="/images/logo_azul_laranja.png" alt="Tintomax" className="h-6" />
           </header>
           <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <Outlet />
+            <Suspense fallback={<Carregando />}>
+              <Outlet />
+            </Suspense>
           </main>
         </div>
       </div>

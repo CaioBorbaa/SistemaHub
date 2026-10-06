@@ -10,7 +10,7 @@ import { Campo, Toggle, classeInput } from '../ui/Campos';
 import { useFeedback } from '../ui/Feedback';
 import { useAcoesLista } from '../ui/useAcoesLista';
 
-function FormularioPresente({ presente, versao, aoFechar, aoSalvar }) {
+function FormularioPresente({ presente, aoFechar, aoSalvar }) {
   const novo = !presente.id;
   const { avisar } = useFeedback();
   const [nome, setNome] = useState(presente.nome ?? '');
@@ -61,7 +61,7 @@ function FormularioPresente({ presente, versao, aoFechar, aoSalvar }) {
               id={id}
               arquivo={imagem}
               aoMudar={setImagem}
-              atual={presente.id ? `${presente.imagem}?v=${versao}` : null}
+              atual={presente.id ? presente.imagem : null}
               dica="PNG com fundo transparente fica melhor (sem caixa branca em volta)."
               renderPreview={(url) => <img src={url} alt="" className="h-24 max-w-28 object-contain" />}
             />
@@ -84,7 +84,6 @@ function FormularioPresente({ presente, versao, aoFechar, aoSalvar }) {
 export default function PresentesSaco() {
   const { dados, erro, carregando, recarregar, setDados } = useApi('/admin/presentes');
   const [editando, setEditando] = useState(null);
-  const [versao, setVersao] = useState(0); // muda a URL das fotos após uma edição
   const lista = dados ?? [];
   const acoes = useAcoesLista({ base: '/admin/presentes', lista, setLista: setDados, recarregar });
   const ativos = lista.filter((p) => p.ativo).length;
@@ -111,7 +110,7 @@ export default function PresentesSaco() {
               <ul className="grid grid-cols-2 gap-px bg-gray-100 sm:grid-cols-3 lg:grid-cols-6">
                 {lista.map((p) => (
                   <li key={p.id} className="flex flex-col items-center bg-white p-4 text-center">
-                    <img src={`${p.imagem}?v=${versao}`} alt="" className={`h-24 w-full object-contain ${p.ativo ? '' : 'opacity-40 grayscale'}`} />
+                    <img src={p.imagem} alt="" className={`h-24 w-full object-contain ${p.ativo ? '' : 'opacity-40 grayscale'}`} />
                     <p className="mt-3 line-clamp-2 min-h-10 text-sm font-medium text-gray-800">{p.nome}</p>
                     <div className="mt-2 flex items-center gap-1">
                       <Toggle ligado={p.ativo} aoMudar={(v) => acoes.alternarAtivo(p, v)} rotulo={`${p.ativo ? 'Tirar do saco' : 'Colocar no saco'}: ${p.nome}`} />
@@ -137,11 +136,9 @@ export default function PresentesSaco() {
       {editando && (
         <FormularioPresente
           presente={editando}
-          versao={versao}
           aoFechar={() => setEditando(null)}
           aoSalvar={() => {
             setEditando(null);
-            setVersao(Date.now());
             recarregar();
           }}
         />

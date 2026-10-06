@@ -10,6 +10,11 @@ export default function BannerCarrossel({ banners }) {
   const [pausado, setPausado] = useState(false);
   const [ampliada, setAmpliada] = useState(null); // imagem aberta ao clicar num banner
   const total = banners.length;
+  // só baixa a imagem do banner visível e do próximo (os demais carregam conforme o carrossel anda)
+  const [carregados, setCarregados] = useState(() => new Set([0, 1]));
+  useEffect(() => {
+    setCarregados((atual) => (atual.has(ativo) && atual.has((ativo + 1) % total) ? atual : new Set([...atual, ativo, (ativo + 1) % total])));
+  }, [ativo, total]);
 
   const ir = useCallback((passo) => setAtivo((a) => (a + passo + total) % total), [total]);
 
@@ -36,7 +41,7 @@ export default function BannerCarrossel({ banners }) {
         className="relative mt-6 h-28 w-full overflow-hidden bg-gray-200 shadow-lg sm:h-40"
       >
         {banners.map((banner, i) => {
-          const imagem = <img src={banner.imagem} alt="Banner" className="size-full object-cover" />;
+          const imagem = carregados.has(i) ? <img src={banner.imagem} alt="Banner" decoding="async" className="size-full object-cover" /> : null;
           return (
             <div
               key={banner.id}

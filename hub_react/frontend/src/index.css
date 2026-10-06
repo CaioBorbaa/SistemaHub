@@ -22,36 +22,23 @@
   }
 
   /* --- Temas comemorativos (src/temas) --- */
-  --animate-cair: cair linear infinite;               /* enfeites no fundo */
   --animate-atravessar: atravessar 26s linear infinite; /* personagem no cabeçalho */
-  --animate-galope: galope 0.5s ease-in-out infinite;  /* pernas das renas */
-  --animate-trote: trote 0.5s ease-in-out infinite;    /* corpo das renas */
   --animate-voo: voo 2.4s ease-in-out infinite;        /* trenó subindo e descendo */
-  --animate-brilho: brilho 1.2s ease-in-out infinite;  /* nariz do Rudolph, estrelinhas */
 
-  @keyframes cair {
-    from { transform: translate3d(0, -5vh, 0) rotate(0deg); }
-    to { transform: translate3d(var(--deriva, 0px), 105vh, 0) rotate(var(--giro, 0deg)); }
-  }
+  /*
+   * DESEMPENHO: as animações contínuas usam só transform/opacity com valores fixos
+   * (sem var() e sem left/top), para rodarem na placa de vídeo sem recalcular a página
+   * a cada quadro. Por isso existem variações fixas de queda (cair-1..4) e de fagulha
+   * (keyframes no fim do arquivo).
+   */
+  /* personagem cruzando o topo: translateX (placa de vídeo) em vez de animar "left" */
   @keyframes atravessar {
-    from { left: -340px; }
-    to { left: 100%; }
-  }
-  @keyframes galope {
-    0%, 100% { transform: rotate(28deg); }
-    50% { transform: rotate(-28deg); }
-  }
-  @keyframes trote {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-2.5px); }
+    from { transform: translate3d(-340px, 0, 0); }
+    to { transform: translate3d(100vw, 0, 0); }
   }
   @keyframes voo {
     0%, 100% { transform: translateY(2px) rotate(-1deg); }
     50% { transform: translateY(-3px) rotate(1deg); }
-  }
-  @keyframes brilho {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.35; }
   }
 
   /* Ovos de Páscoa pendurados: balanço leve parado, pêndulo ao passar o mouse */
@@ -89,9 +76,28 @@
     75% { transform: rotate(3deg); }
   }
 
+  /* Festas Junina/Julina e Halloween */
+  --animate-ioio: ioio 3.4s ease-in-out infinite;                  /* aranha pendurada */
+  --animate-recolher: recolher 1.5s ease-in-out;                   /* aranha sobe ao passar o mouse */
+  @keyframes ioio {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(12px); }
+  }
+  @keyframes recolher {
+    0% { transform: translateY(0); }
+    30%, 62% { transform: translateY(var(--sobe, -80px)); }
+    100% { transform: translateY(0); }
+  }
+  /* espantalho balançando ao vento e o corvo mexendo a cabeça */
+  --animate-vento: vento 5s ease-in-out infinite alternate;
+  @keyframes vento {
+    from { transform: rotate(-1.6deg); }
+    to { transform: rotate(1.6deg); }
+  }
+
   /* Fogos de artifício no cabeçalho (Ano Novo) */
   --animate-foguete: foguete linear infinite;
-  --animate-faisca: faisca cubic-bezier(0.15, 0.75, 0.3, 1) infinite;
+  --animate-estourar: estourar cubic-bezier(0.15, 0.75, 0.3, 1) infinite;
   --animate-clarao: clarao ease-out infinite;
   @keyframes foguete {
     0% { transform: translateY(80px); opacity: 0; }
@@ -99,11 +105,12 @@
     30% { transform: translateY(0); opacity: 1; }
     32%, 100% { transform: translateY(0); opacity: 0; }
   }
-  @keyframes faisca {
-    0%, 30% { transform: rotate(var(--a)) translateX(0) scaleX(0.4); opacity: 0; }
+  /* o anel de faíscas inteiro cresce a partir do centro e some (sincronizado com o foguete) */
+  @keyframes estourar {
+    0%, 30% { transform: scale(0.15); opacity: 0; }
     33% { opacity: 1; }
     72% { opacity: 0.9; }
-    100% { transform: rotate(var(--a)) translateX(var(--d)) scaleX(1); opacity: 0; }
+    100% { transform: scale(1); opacity: 0; }
   }
   @keyframes clarao {
     0%, 29% { transform: scale(0); opacity: 0; }
@@ -121,6 +128,58 @@
   ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
   ::-webkit-scrollbar-thumb { background: #b0b0b0; border-radius: 10px; }
   ::-webkit-scrollbar-thumb:hover { background: #777; }
+}
+
+/*
+ * Keyframes usados direto no style (ex.: animation: cair-1 ...). Ficam fora do @theme porque
+ * o Tailwind só publica os keyframes do @theme que tenham uma classe animate-* em uso.
+ */
+@keyframes cair-1 {
+  from { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  to { transform: translate3d(34px, 105vh, 0) rotate(0deg); }
+}
+@keyframes cair-2 {
+  from { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  to { transform: translate3d(-38px, 105vh, 0) rotate(0deg); }
+}
+@keyframes cair-3 {
+  from { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  to { transform: translate3d(26px, 105vh, 0) rotate(320deg); }
+}
+@keyframes cair-4 {
+  from { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  to { transform: translate3d(-30px, 105vh, 0) rotate(-260deg); }
+}
+/* animação quadro a quadro (componente Quadros): cada camada aparece 1/N do tempo */
+@keyframes quadros-2 {
+  0% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes quadros-3 {
+  0% { opacity: 1; }
+  33.333%, 100% { opacity: 0; }
+}
+/* fagulhas da fogueira */
+@keyframes subir {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(10px, -62px) scale(0.4); opacity: 0; }
+}
+@keyframes subir-2 {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate(-12px, -78px) scale(0.4); opacity: 0; }
+}
+/* brilhos quando um presente sai do saco */
+@keyframes estouro {
+  0% { transform: translateX(0) scale(1); opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { transform: translateX(72px) scale(0.4); opacity: 0; }
+}
+
+/* Enfeites fora da tela (ou da aba em segundo plano) ficam com as animações pausadas */
+[data-pausado], [data-pausado] * {
+  animation-play-state: paused !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

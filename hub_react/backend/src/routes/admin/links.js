@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { proximaOrdem, query, queryOne, salvarOrdem, transacao } from '../../db.js';
+import { invalidarAoAlterar, urlVersionada, versoesDe } from '../../imagens.js';
 import {
   HttpError, flag, idParam, imagemEnviada, listaDeIds, textoObrigatorio, uploadImagem, urlObrigatoria,
 } from '../../util.js';
 
 const router = Router();
+router.use(invalidarAoAlterar('links'));
 
 function dadosDoFormulario(req) {
   const categorias = listaDeIds(req.body.categorias);
@@ -31,7 +33,7 @@ async function existe(id) {
 }
 
 router.get('/', async (req, res) => {
-  const [links, vinculos] = await Promise.all([
+  const [links, vinculos, versoes] = await Promise.all([
     query(`
       SELECT l.id, l.nome, l.url, l.ativo, l.ordem,
              (l.imagem IS NOT NULL) AS tem_imagem,
@@ -40,6 +42,7 @@ router.get('/', async (req, res) => {
       ORDER BY l.ordem, l.id
     `),
     query('SELECT link_id, categoria_id FROM link_categorias'),
+    versoesDe('links'),
   ]);
 
   const porLink = new Map();
@@ -52,6 +55,7 @@ router.get('/', async (req, res) => {
     ...l,
     ativo: Boolean(l.ativo),
     tem_imagem: Boolean(l.tem_imagem),
+    imagem: urlVersionada('links', l.id, versoes),
     cliques: Number(l.cliques),
     categorias: porLink.get(l.id) ?? [],
   })));

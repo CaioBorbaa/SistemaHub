@@ -12,7 +12,8 @@ import { useFeedback } from '../ui/Feedback';
 import { useAcoesLista } from '../ui/useAcoesLista';
 import { capitalizar, plural } from '../../lib/texto';
 
-const imagemDoLink = (link) => (link.tem_imagem ? `/api/links/${link.id}/imagem?v=${link.versao ?? 0}` : null);
+// a API já devolve a URL com a versão da imagem (muda sozinha quando o ícone é trocado)
+const imagemDoLink = (link) => link.imagem ?? null;
 
 function Icone({ src, nome, tamanho = 'size-12' }) {
   return src ? (
@@ -166,8 +167,6 @@ export default function Sistemas() {
   async function aoSalvar() {
     setEditando(null);
     await links.recarregar();
-    // força o navegador a buscar o ícone novo
-    links.setDados((atual) => atual?.map((l) => ({ ...l, versao: Date.now() })));
   }
 
   return (

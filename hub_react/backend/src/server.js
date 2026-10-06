@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import cookieSession from 'cookie-session';
+import compression from 'compression';
 import multer from 'multer';
 import { config } from './config.js';
 import { pool } from './db.js';
@@ -21,6 +22,8 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', /^\d+$/.test(config.trustProxy) ? Number(config.trustProxy) : config.trustProxy);
 
+// gzip em JSON, JS e CSS (o código do site cai para ~1/3 do tamanho)
+app.use(compression());
 app.use(express.json({ limit: '1mb' }));
 app.use(
   cookieSession({
@@ -57,8 +60,18 @@ app.use('/uploads', express.static(config.pastas.uploads, { maxAge: '7d', index:
 // --- Front-end React compilado (produção) --------------------------------
 const indexHtml = path.join(config.pastas.frontend, 'index.html');
 if (fs.existsSync(indexHtml)) {
-  app.use(express.static(config.pastas.frontend, { index: false }));
-  app.get(/^\/(?!api\/|uploads\/).*/, (req, res) => res.sendFile(indexHtml));
+  app.use(
+    express.static(config.pastas.frontend, {
+      index: false,
+      setHeaders(res, caminho) {
+        // arquivos do build têm hash no nome: podem ficar no cache do navegador por 1 ano
+        if (/[\\/]assets[\\/]/.test(caminho)) res.set('Cache-Control', 'public, max-age=31536000, immutable');
+        else res.set('Cache-Control', 'public, max-age=3600'); // logos e imagens dos temas
+      },
+    }),
+  );
+  // o index.html é sempre revalidado, para uma atualização do site chegar na hora
+  app.get(/^\/(?!api\/|uploads\/).*/, (req, res) => res.set('Cache-Control', 'no-cache').sendFile(indexHtml));
 }
 
 // --- Tratamento de erros -------------------------------------------------

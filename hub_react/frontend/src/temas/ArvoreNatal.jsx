@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import Quadros from './Quadros';
 
 // Árvore de Natal no canto inferior esquerdo da página, com galões das marcas
 // parceiras (Lukscolor e Futura) de presente.
@@ -41,10 +42,22 @@ const LUZES = [
   [118, 44], [110, 80], [140, 84], [88, 122], [118, 120], [146, 124], [78, 154], [100, 158], [128, 160], [158, 158],
 ];
 
+/**
+ * Árvore com as luzinhas piscando: duas poses (metade das luzes acesa em cada uma)
+ * alternadas pelo componente Quadros — nada é animado dentro do SVG.
+ */
 export default function ArvoreNatal({ efeitos = true, className = '', style }) {
+  return (
+    <div className={className} style={style} aria-hidden>
+      <Quadros estatico={!efeitos} duracao={1.2} poses={[<DesenhoArvore key="a" pose={0} />, <DesenhoArvore key="b" pose={1} />]} />
+    </div>
+  );
+}
+
+function DesenhoArvore({ pose }) {
   const id = useId().replace(/:/g, '');
   return (
-    <svg viewBox="0 0 250 222" className={className} style={style} aria-hidden>
+    <svg viewBox="0 0 250 222" className="block h-auto w-full">
       <defs>
         <linearGradient id={`${id}-folha`} x1="0" x2="1">
           <stop offset="0%" stopColor="#22c55e" />
@@ -89,8 +102,8 @@ export default function ArvoreNatal({ efeitos = true, className = '', style }) {
           cy={y}
           r="2"
           fill="#fef9c3"
-          className={efeitos ? 'animate-brilho' : undefined}
-          style={{ animationDelay: `${(i % 4) * 0.3}s`, filter: 'drop-shadow(0 0 2px #fde047)' }}
+          opacity={i % 2 === pose ? 1 : 0.35}
+          style={{ filter: 'drop-shadow(0 0 2px #fde047)' }}
         />
       ))}
 

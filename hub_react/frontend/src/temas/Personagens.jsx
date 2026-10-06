@@ -1,3 +1,5 @@
+import Quadros from './Quadros';
+
 // Personagens que atravessam o cabeçalho (estilo do coelho do hub antigo).
 // O cabeçalho continua na cor da marca: eles só passam por ele, por trás
 // do relógio, da logo e do clima.
@@ -10,7 +12,7 @@ export function Travessia({ duracao = 26, estatico = false, children }) {
   return (
     <div
       aria-hidden
-      className={`pointer-events-none absolute inset-y-0 select-none ${estatico ? 'left-[68%]' : 'animate-atravessar motion-reduce:hidden'}`}
+      className={`pointer-events-none absolute inset-y-0 select-none ${estatico ? 'left-[68%]' : 'left-0 animate-atravessar will-change-transform motion-reduce:hidden'}`}
       style={estatico ? undefined : { animationDuration: `${duracao}s` }}
     >
       {children}
@@ -44,85 +46,82 @@ const MARROM_ESCURO = '#5b3716';
 const CHIFRE = '#4a2c10';
 const DOURADO = '#fcd34d';
 
-/** Uma rena de perfil (virada para a direita), ~62×56 no próprio sistema de coordenadas. */
-function Rena({ x, atraso = 0, rudolph = false }) {
-  const perna = (px, fase) => (
-    <path
-      d={`M${px} 35 l1 14`}
-      stroke={MARROM_ESCURO}
-      strokeWidth="2.6"
-      strokeLinecap="round"
-      className="animate-galope [transform-box:fill-box] [transform-origin:top_center]"
-      style={{ animationDelay: `${atraso + fase}s` }}
-    />
-  );
+/**
+ * Uma rena de perfil (virada para a direita), ~62×56 no próprio sistema de coordenadas.
+ * `pose` 0/1: pernas em posições opostas e corpo um pouco mais alto — as duas poses
+ * alternando (componente Quadros) fazem o galope sem animar nada dentro do SVG.
+ */
+function Rena({ x, pose, rudolph = false }) {
+  const perna = (px, grupo) => {
+    const angulo = (grupo === 0) === (pose === 0) ? 24 : -24;
+    return <path d={`M${px} 35 l1 14`} transform={`rotate(${angulo} ${px} 35)`} stroke={MARROM_ESCURO} strokeWidth="2.6" strokeLinecap="round" />;
+  };
   return (
-    <g transform={`translate(${x} 16)`}>
-      <g className="animate-trote" style={{ animationDelay: `${atraso}s` }}>
-        {/* pernas de trás ficam atrás do corpo */}
-        {perna(18, 0.25)}
-        {perna(38, 0)}
-        {/* corpo, rabo, arreio */}
-        <ellipse cx="30" cy="31" rx="17" ry="8.5" fill={MARROM} />
-        <ellipse cx="34" cy="34" rx="10" ry="4" fill="#a87442" opacity="0.6" />
-        <circle cx="13" cy="27" r="3" fill="white" />
-        <path d="M40 23.5 q2 7.5 0 15" stroke="#b91c1c" strokeWidth="3" fill="none" />
-        <circle cx="41.5" cy="38" r="2" fill={DOURADO} />
-        {/* pescoço e cabeça */}
-        <path d="M38 27 Q44 22 48 12 L54 14 Q50 24 44 31 Z" fill={MARROM} />
-        <ellipse cx="53" cy="12" rx="7" ry="5" fill={MARROM} transform="rotate(12 53 12)" />
-        <ellipse cx="47.5" cy="7.5" rx="2.4" ry="1.4" fill={MARROM_ESCURO} transform="rotate(-30 47.5 7.5)" />
-        <circle cx="54.5" cy="10" r="1.1" fill="#1f1308" />
-        <circle
-          cx="60"
-          cy="14"
-          r={rudolph ? 2.6 : 1.8}
-          fill={rudolph ? '#ef4444' : '#1f1308'}
-          className={rudolph ? 'animate-brilho' : undefined}
-          style={rudolph ? { filter: 'drop-shadow(0 0 3px #fca5a5)' } : undefined}
-        />
-        {/* chifres */}
-        <path
-          d="M50 7 L46 -1 M47.8 2.6 L43.5 1.2 M46.8 0.6 L46 -3.5 M53 6.5 L56 -1.5 M54.4 2.8 L58.8 1.6 M55.4 0 L55 -4"
-          stroke={CHIFRE}
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          fill="none"
-        />
-        {/* pernas da frente na frente do corpo */}
-        {perna(22, 0)}
-        {perna(42, 0.25)}
-      </g>
+    <g transform={`translate(${x} ${16 - (pose ? 2.5 : 0)})`}>
+      {/* pernas de trás ficam atrás do corpo */}
+      {perna(18, 1)}
+      {perna(38, 0)}
+      {/* corpo, rabo, arreio */}
+      <ellipse cx="30" cy="31" rx="17" ry="8.5" fill={MARROM} />
+      <ellipse cx="34" cy="34" rx="10" ry="4" fill="#a87442" opacity="0.6" />
+      <circle cx="13" cy="27" r="3" fill="white" />
+      <path d="M40 23.5 q2 7.5 0 15" stroke="#b91c1c" strokeWidth="3" fill="none" />
+      <circle cx="41.5" cy="38" r="2" fill={DOURADO} />
+      {/* pescoço e cabeça */}
+      <path d="M38 27 Q44 22 48 12 L54 14 Q50 24 44 31 Z" fill={MARROM} />
+      <ellipse cx="53" cy="12" rx="7" ry="5" fill={MARROM} transform="rotate(12 53 12)" />
+      <ellipse cx="47.5" cy="7.5" rx="2.4" ry="1.4" fill={MARROM_ESCURO} transform="rotate(-30 47.5 7.5)" />
+      <circle cx="54.5" cy="10" r="1.1" fill="#1f1308" />
+      {/* nariz (o do Rudolph pisca entre as poses) */}
+      <circle
+        cx="60"
+        cy="14"
+        r={rudolph ? 2.6 : 1.8}
+        fill={rudolph ? '#ef4444' : '#1f1308'}
+        opacity={rudolph && pose ? 0.45 : 1}
+        style={rudolph && !pose ? { filter: 'drop-shadow(0 0 3px #fca5a5)' } : undefined}
+      />
+      {/* chifres */}
+      <path
+        d="M50 7 L46 -1 M47.8 2.6 L43.5 1.2 M46.8 0.6 L46 -3.5 M53 6.5 L56 -1.5 M54.4 2.8 L58.8 1.6 M55.4 0 L55 -4"
+        stroke={CHIFRE}
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        fill="none"
+      />
+      {/* pernas da frente na frente do corpo */}
+      {perna(22, 0)}
+      {perna(42, 1)}
     </g>
   );
 }
 
-function Estrelinha({ x, y, r, atraso }) {
+function Estrelinha({ x, y, r, acesa }) {
   return (
     <path
       d={`M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r} Z`}
       fill={DOURADO}
-      className="animate-brilho"
-      style={{ animationDelay: `${atraso}s` }}
+      opacity={acesa ? 1 : 0.35}
     />
   );
 }
 
-/** Papai Noel no trenó com três renas (Rudolph na frente), voando para a direita. */
-export function TrenoPapaiNoel({ estatico }) {
-  const desenho = (
+/** Desenho completo do trenó numa das duas poses. */
+function DesenhoTreno({ pose }) {
+  return (
     <svg viewBox="-34 -4 334 84" className="h-full w-full overflow-visible" style={{ filter: 'drop-shadow(0 1.5px 1px rgba(0,0,0,0.3))' }}>
-      {/* rastro de estrelinhas */}
-      <Estrelinha x={-26} y={58} r={3.5} atraso={0} />
-      <Estrelinha x={-12} y={46} r={2.6} atraso={0.4} />
-      <Estrelinha x={-16} y={70} r={2.2} atraso={0.8} />
+      {/* rastro de estrelinhas (piscam alternando entre as poses) */}
+      <Estrelinha x={-26} y={58} r={3.5} acesa={!pose} />
+      <Estrelinha x={-12} y={46} r={2.6} acesa={!!pose} />
+      <Estrelinha x={-16} y={70} r={2.2} acesa={!pose} />
 
       {/* rédeas: da mão do Papai Noel até cada rena */}
       <path d="M93 40 Q120 46 147 34 Q177 40 207 34 Q237 40 267 34" stroke={DOURADO} strokeWidth="1.3" fill="none" />
 
-      <Rena x={105} atraso={0.1} />
-      <Rena x={165} atraso={0.2} />
-      <Rena x={225} rudolph />
+      {/* a rena do meio fica no passo contrário, para o galope não parecer sincronizado */}
+      <Rena x={105} pose={pose} />
+      <Rena x={165} pose={1 - pose} />
+      <Rena x={225} pose={pose} rudolph />
 
       {/* saco de presentes */}
       <path d="M20 47 Q13 25 32 20 Q47 17 50 30 L50 47 Z" fill="#7c2d12" />
@@ -153,7 +152,10 @@ export function TrenoPapaiNoel({ estatico }) {
       <path d="M2 75 H90 Q103 75 104 64" stroke={DOURADO} strokeWidth="2.6" strokeLinecap="round" fill="none" />
     </svg>
   );
+}
 
+/** Papai Noel no trenó com três renas (Rudolph na frente), voando para a direita. */
+export function TrenoPapaiNoel({ estatico }) {
   return (
     <Travessia duracao={22} estatico={estatico}>
       <div
@@ -163,7 +165,14 @@ export function TrenoPapaiNoel({ estatico }) {
             : 'absolute top-1/2 left-0 h-[52px] w-[206px] -translate-y-1/2 sm:h-[66px] sm:w-[262px]'
         }
       >
-        <div className={`h-full w-full ${estatico ? '' : 'animate-voo'}`}>{desenho}</div>
+        <div className={`h-full w-full ${estatico ? '' : 'animate-voo'}`}>
+          <Quadros
+            estatico={estatico}
+            duracao={0.5}
+            className="h-full w-full"
+            poses={[<DesenhoTreno key="a" pose={0} />, <DesenhoTreno key="b" pose={1} />]}
+          />
+        </div>
       </div>
     </Travessia>
   );

@@ -113,17 +113,14 @@ function DesenhoSaco({ espiando = [] }) {
 function Brilhos() {
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden>
+      {/* direção num invólucro estático; o brilho anima só transform/opacity (keyframes "estouro") */}
       {Array.from({ length: 10 }, (_, i) => (
-        <span
-          key={i}
-          className="absolute top-1/2 left-1/2 size-2 rounded-full bg-yellow-300 shadow-[0_0_6px_#fde047]"
-          style={{
-            animation: 'faisca 1.1s cubic-bezier(0.15, 0.75, 0.3, 1) forwards',
-            animationDelay: '-0.33s',
-            '--a': `${i * 36}deg`,
-            '--d': `${60 + (i % 3) * 14}px`,
-          }}
-        />
+        <span key={i} className="absolute top-1/2 left-1/2" style={{ transform: `rotate(${i * 36}deg)` }}>
+          <span
+            className="absolute top-0 left-0 size-2 rounded-full bg-yellow-300 shadow-[0_0_6px_#fde047]"
+            style={{ animation: `estouro ${0.9 + (i % 3) * 0.12}s cubic-bezier(0.15, 0.75, 0.3, 1) forwards` }}
+          />
+        </span>
       ))}
     </div>
   );

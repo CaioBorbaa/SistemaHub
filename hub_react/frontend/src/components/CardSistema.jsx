@@ -32,6 +32,9 @@ export default function CardSistema({ link, categoria, aoClicar = registrarCliqu
             src={link.imagem ?? `/api/links/${link.id}/imagem`}
             alt=""
             loading="lazy"
+            decoding="async"
+            width="170"
+            height="170"
             onError={() => setSemImagem(true)}
             className="size-full rounded-[20%] object-cover"
           />

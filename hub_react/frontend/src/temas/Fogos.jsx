@@ -1,6 +1,12 @@
+import { modoLeve } from '../lib/desempenho';
+
 // Fogos de artifício no cabeçalho (Ano Novo): um foguete sobe e estoura em
 // faíscas, em pontos e tempos diferentes. Cores claras para aparecer bem
 // sobre o laranja da marca.
+//
+// DESEMPENHO: cada estouro é UM desenho pronto (o anel de faíscas) que cresce
+// e some — só transform/opacity, na placa de vídeo. Antes cada faísca era um
+// elemento animado (176 no total), o que pesava em computadores modestos.
 
 const FOGOS = [
   { x: '4%', y: '40%', cor: '#fef08a', duracao: 3.2, atraso: 0, raio: 30 },
@@ -13,55 +19,56 @@ const FOGOS = [
   { x: '96%', y: '44%', cor: '#f9a8d4', duracao: 3.4, atraso: -1.7, raio: 30 },
 ];
 
-const FAISCAS = 18;
+const FAISCAS = modoLeve ? 10 : 14;
+
+/** Anel de faíscas (desenho estático em coordenadas -1..1): raios coloridos + anel branco interno. */
+function Anel({ cor }) {
+  const raios = Array.from({ length: FAISCAS }, (_, i) => {
+    const a = ((360 / FAISCAS) * i + (i % 2 ? 6 : 0)) * (Math.PI / 180);
+    const fim = i % 3 === 0 ? 0.96 : 0.8;
+    return { x1: Math.cos(a) * (fim - 0.32), y1: Math.sin(a) * (fim - 0.32), x2: Math.cos(a) * fim, y2: Math.sin(a) * fim };
+  });
+  const internos = Array.from({ length: 6 }, (_, i) => {
+    const a = (60 * i + 30) * (Math.PI / 180);
+    return { x1: Math.cos(a) * 0.2, y1: Math.sin(a) * 0.2, x2: Math.cos(a) * 0.42, y2: Math.sin(a) * 0.42 };
+  });
+  return (
+    <svg viewBox="-1 -1 2 2" className="block size-full overflow-visible" style={{ filter: `drop-shadow(0 0 2px ${cor})` }}>
+      {raios.map((r, i) => (
+        <line key={i} {...r} stroke={cor} strokeWidth="0.085" strokeLinecap="round" />
+      ))}
+      {!modoLeve && internos.map((r, i) => <line key={`i${i}`} {...r} stroke="white" strokeWidth="0.06" strokeLinecap="round" />)}
+    </svg>
+  );
+}
 
 function Fogo({ fogo, estatico }) {
-  const tempo = (extra = 0) => ({ animationDuration: `${fogo.duracao}s`, animationDelay: `${fogo.atraso + extra}s` });
-  const brilho = { background: fogo.cor, boxShadow: `0 0 5px ${fogo.cor}, 0 0 1px white` };
+  const tempo = { animationDuration: `${fogo.duracao}s`, animationDelay: `${fogo.atraso}s` };
+  const lado = fogo.raio * 2;
 
   return (
     <div className={`absolute ${fogo.soDesktop && !estatico ? 'hidden md:block' : ''}`} style={{ left: fogo.x, top: fogo.y }}>
       {!estatico && (
         <>
           {/* foguete subindo */}
-          <span className="absolute -left-px top-0 h-3.5 w-0.5 animate-foguete rounded-full bg-linear-to-t from-transparent to-white" style={tempo()} />
+          <span className="absolute -left-px top-0 h-3.5 w-0.5 animate-foguete rounded-full bg-linear-to-t from-transparent to-white" style={tempo} />
           {/* clarão no estouro */}
-          <span className="absolute -top-2 -left-2 size-4 animate-clarao rounded-full" style={{ ...tempo(), background: `radial-gradient(circle, ${fogo.cor}, transparent 70%)` }} />
+          <span className="absolute -top-2 -left-2 size-4 animate-clarao rounded-full" style={{ ...tempo, background: `radial-gradient(circle, ${fogo.cor}, transparent 70%)` }} />
         </>
       )}
-      {/* anel interno de faíscas brancas */}
-      {Array.from({ length: 10 }, (_, i) => {
-        const angulo = 36 * i + 18;
-        const distancia = fogo.raio * 0.5;
-        return (
-          <span
-            key={`i${i}`}
-            className={`absolute top-0 left-0 -mt-px h-0.5 w-1.5 origin-left rounded-full bg-white ${estatico ? '' : 'animate-faisca'}`}
-            style={{
-              '--a': `${angulo}deg`,
-              '--d': `${distancia}px`,
-              ...(estatico ? { transform: `rotate(${angulo}deg) translateX(${distancia * 0.6}px)` } : tempo(0.05)),
-            }}
-          />
-        );
-      })}
-      {/* faíscas coloridas */}
-      {Array.from({ length: FAISCAS }, (_, i) => {
-        const angulo = (360 / FAISCAS) * i + (i % 2 ? 6 : 0);
-        const distancia = fogo.raio * (i % 3 === 0 ? 1 : 0.8);
-        return (
-          <span
-            key={i}
-            className={`absolute top-0 left-0 -mt-px h-[2.5px] w-2.5 origin-left rounded-full ${estatico ? '' : 'animate-faisca'}`}
-            style={{
-              ...brilho,
-              '--a': `${angulo}deg`,
-              '--d': `${distancia}px`,
-              ...(estatico ? { transform: `rotate(${angulo}deg) translateX(${distancia * 0.6}px)` } : tempo()),
-            }}
-          />
-        );
-      })}
+      {/* estouro: o anel inteiro cresce e some */}
+      <span
+        className={`absolute ${estatico ? '' : 'animate-estourar'}`}
+        style={{
+          left: -fogo.raio,
+          top: -fogo.raio,
+          width: lado,
+          height: lado,
+          ...(estatico ? { transform: 'scale(0.75)' } : tempo),
+        }}
+      >
+        <Anel cor={fogo.cor} />
+      </span>
     </div>
   );
 }

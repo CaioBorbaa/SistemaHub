@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CalendarClock, Eye, Pin, PowerOff, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { useApi } from '../../hooks/useApi';
 import { api } from '../../lib/api';
-import { TEMAS } from '../../temas';
+import { TEMAS, carregarTodosOsTemas } from '../../temas';
 import { CabecalhoPagina, Cartao, EstadoCarregamento } from '../ui/Pagina';
 import Botao from '../ui/Botao';
 import Modal from '../ui/Modal';
@@ -41,7 +41,7 @@ function MiniPrevia({ tema, mensagem }) {
       )}
       <div className={`relative flex h-24 items-center justify-center gap-2.5 ${tema.fundo}`}>
         <div className="absolute inset-0" style={{ backgroundImage: tema.estampa, backgroundSize: '120px' }} />
-        {tema.Cenario && <tema.Cenario efeitos={false} className="absolute bottom-1 left-1.5 h-[64px]" />}
+        {tema.Cenario && <tema.Cenario efeitos={false} className="absolute bottom-1 left-1.5 w-[72px]" />}
         {tema.CenarioDireita && <tema.CenarioDireita estatico className="absolute right-1.5 bottom-1 w-[62px]" />}
         {['bg-blue-500', 'bg-emerald-500', 'bg-violet-500', 'bg-rose-500'].map((cor) => (
           <span key={cor} className={`relative size-8 rounded-[20%] shadow-sm ${cor}`} />
@@ -145,6 +145,11 @@ export default function Temas() {
   const { avisar } = useFeedback();
   const [rascunho, setRascunho] = useState(null);
   const [personalizando, setPersonalizando] = useState(null);
+  // animações de todos os temas, só para as miniaturas (no hub, cada tema carrega o seu)
+  const [pacotes, setPacotes] = useState({});
+  useEffect(() => {
+    carregarTodosOsTemas().then(setPacotes).catch(() => {});
+  }, []);
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
@@ -249,7 +254,7 @@ export default function Temas() {
                   const ignorado = rascunho.modo !== 'automatico';
                   return (
                     <Cartao key={id} className="flex flex-col p-4">
-                      <MiniPrevia tema={tema} mensagem={t.mensagem} />
+                      <MiniPrevia tema={{ ...tema, ...pacotes[id] }} mensagem={t.mensagem} />
                       <div className="mt-4 flex items-start justify-between gap-3">
                         <div>
                           <h3 className="flex items-center gap-2 font-semibold text-gray-900">

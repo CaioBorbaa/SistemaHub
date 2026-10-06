@@ -3,6 +3,7 @@ import { Link, Outlet } from 'react-router';
 import { Eye } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { TemaProvider, useTema } from '../temas/TemaContext';
+import { usePausaForaDaTela } from '../lib/desempenho';
 import Relogio from './Relogio';
 import Clima from './Clima';
 import MenuUsuario from './MenuUsuario';
@@ -70,6 +71,10 @@ function Estrutura() {
   // o que fica à direita (saco de presentes) mostra produtos, então só para quem entrou
   const CenarioDireita = usuario ? tema.CenarioDireita : null;
   const [areaConteudo, larguraCenario] = useLarguraCenario(Boolean(tema.Cenario || CenarioDireita));
+  // animações fora da tela ficam pausadas (economiza CPU em computadores modestos)
+  const pausaTopo = usePausaForaDaTela();
+  const pausaCantoEsquerdo = usePausaForaDaTela();
+  const pausaCantoDireito = usePausaForaDaTela();
 
   return (
     <div className="relative isolate flex min-h-screen flex-col">
@@ -84,46 +89,45 @@ function Estrutura() {
       )}
 
       {/* Cabeçalho e rodapé ficam sempre na cor da marca, com ou sem tema */}
-      <header className="relative overflow-hidden bg-brand text-white shadow-lg">
-        {/* Personagem do tema cruzando o topo, por trás do relógio/logo/clima */}
-        {tema.Personagem && tema.efeitos && <tema.Personagem />}
-        <div className="relative mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2 sm:px-6">
-          <div className="justify-self-start">
-            <Relogio />
+      <div ref={pausaTopo}>
+        <header className="relative overflow-hidden bg-brand text-white shadow-lg">
+          {/* Personagem do tema cruzando o topo, por trás do relógio/logo/clima */}
+          {tema.Personagem && tema.efeitos && <tema.Personagem />}
+          <div className="relative mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-2 sm:px-6">
+            <div className="justify-self-start">
+              <Relogio />
+            </div>
+            <Link to={usuario ? '/' : '/login'} className="justify-self-center">
+              <img src="/images/logo.png" alt="Tintomax" className="h-9 sm:h-12" />
+            </Link>
+            <div className="justify-self-end">
+              <Clima />
+            </div>
           </div>
-          <Link to={usuario ? '/' : '/login'} className="justify-self-center">
-            <img src="/images/logo.png" alt="Tintomax" className="h-9 sm:h-12" />
-          </Link>
-          <div className="justify-self-end">
-            <Clima />
-          </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Enfeites pendurados logo abaixo do cabeçalho (ex.: ovos de Páscoa) */}
-      {tema.Pendentes && (
-        <div className="relative">
-          <tema.Pendentes efeitos={tema.efeitos} />
-        </div>
-      )}
+        {/* Enfeites pendurados logo abaixo do cabeçalho (ex.: ovos de Páscoa) */}
+        {tema.Pendentes && (
+          <div className="relative">
+            <tema.Pendentes efeitos={tema.efeitos} />
+          </div>
+        )}
+      </div>
 
       <div ref={areaConteudo} className="relative flex flex-1 flex-col">
         <Outlet />
         {/* Ilustrações do tema: uma no canto inferior esquerdo (ex.: árvore de Natal)... */}
         {tema.Cenario && larguraCenario.esquerda > 0 && (
-          <tema.Cenario
-            efeitos={tema.efeitos}
-            className="pointer-events-none absolute bottom-4 left-4 -z-[5]"
-            style={{ width: larguraCenario.esquerda }}
-          />
+          <div ref={pausaCantoEsquerdo} className="pointer-events-none absolute bottom-4 left-4 -z-[5]" style={{ width: larguraCenario.esquerda }}>
+            <tema.Cenario efeitos={tema.efeitos} className="block h-auto w-full" />
+          </div>
         )}
         {/* ...e outra no canto inferior direito (ex.: saco de presentes, clicável) */}
         {CenarioDireita && larguraCenario.direita > 0 && (
-          <CenarioDireita
-            efeitos={tema.efeitos}
-            className="absolute right-4 bottom-4 z-10"
-            style={{ width: Math.min(larguraCenario.direita, 210) }}
-          />
+          // acima do botão flutuante do usuário, que fica no canto
+          <div ref={pausaCantoDireito} className="absolute right-4 bottom-20 z-10" style={{ width: Math.min(larguraCenario.direita, 210) }}>
+            <CenarioDireita efeitos={tema.efeitos} className="block w-full" />
+          </div>
         )}
       </div>
 

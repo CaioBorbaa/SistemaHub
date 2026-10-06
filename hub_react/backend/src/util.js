@@ -130,10 +130,3 @@ export function imagemEnviada(req, opcoes) {
 export function imagemDoCampo(req, campo, opcoes) {
   return validarImagem(req.files?.[campo]?.[0], opcoes);
 }
-
-/** Responde com um BLOB de imagem, usando ETag para o navegador revalidar barato. */
-export function enviarBlob(res, buffer, mime) {
-  res.set('Cache-Control', 'private, no-cache');
-  res.type(mime || detectarImagem(buffer)?.mime || 'application/octet-stream');
-  res.send(buffer);
-}

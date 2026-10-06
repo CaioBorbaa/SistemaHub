@@ -1,22 +1,27 @@
 import { Router } from 'express';
 import { query, queryOne } from '../../db.js';
+import { invalidarAoAlterar, urlVersionada, versoesDe } from '../../imagens.js';
 import {
   HttpError, flag, idParam, imagemEnviada, textoObrigatorio, uploadImagem, urlOpcional,
 } from '../../util.js';
 
 const router = Router();
+router.use(invalidarAoAlterar('avisos'));
 
 async function existe(id) {
   if (!(await queryOne('SELECT id FROM avisos WHERE id = ?', [id]))) throw new HttpError(404, 'Aviso não encontrado.');
 }
 
 router.get('/', async (req, res) => {
-  const avisos = await query('SELECT id, titulo, link_url, ativo, criado_em FROM avisos ORDER BY criado_em DESC, id DESC');
+  const [avisos, versoes] = await Promise.all([
+    query('SELECT id, titulo, link_url, ativo, criado_em FROM avisos ORDER BY criado_em DESC, id DESC'),
+    versoesDe('avisos'),
+  ]);
   res.json(avisos.map((a) => ({
     ...a,
     link_url: a.link_url ?? '',
     ativo: Boolean(a.ativo),
-    imagem: `/api/avisos/${a.id}/imagem`,
+    imagem: urlVersionada('avisos', a.id, versoes),
   })));
 });
 

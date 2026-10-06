@@ -78,7 +78,6 @@ function FormularioAviso({ aviso, aoFechar, aoSalvar }) {
 export default function Avisos() {
   const { dados, erro, carregando, recarregar, setDados } = useApi('/admin/avisos');
   const [editando, setEditando] = useState(null);
-  const [versao, setVersao] = useState(0); // muda a URL da imagem após edição
   const lista = dados ?? [];
   const acoes = useAcoesLista({ base: '/admin/avisos', lista, setLista: setDados, recarregar });
   const emExibicao = lista.find((a) => a.ativo)?.id; // o ativo mais recente
@@ -98,7 +97,7 @@ export default function Avisos() {
             <ul className="divide-y divide-gray-100">
               {lista.map((a) => (
                 <li key={a.id} className="flex items-center gap-3 px-4 py-3">
-                  <img src={`${a.imagem}?v=${versao}`} alt="" className={`size-14 shrink-0 rounded-lg bg-gray-100 object-cover ${a.ativo ? '' : 'opacity-50 grayscale'}`} />
+                  <img src={a.imagem} alt="" className={`size-14 shrink-0 rounded-lg bg-gray-100 object-cover ${a.ativo ? '' : 'opacity-50 grayscale'}`} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate font-medium text-gray-900">{a.titulo}</p>
@@ -120,11 +119,10 @@ export default function Avisos() {
 
       {editando && (
         <FormularioAviso
-          aviso={editando.id ? { ...editando, imagem: `${editando.imagem}?v=${versao}` } : editando}
+          aviso={editando}
           aoFechar={() => setEditando(null)}
           aoSalvar={() => {
             setEditando(null);
-            setVersao(Date.now());
             recarregar();
           }}
         />

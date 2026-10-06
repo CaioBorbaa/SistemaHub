@@ -31,9 +31,25 @@ export function TemaProvider({ children }) {
     : null;
   const ativo = previa ?? doServidor;
 
+  // Baixa só os componentes (animações) do tema no ar; o fundo e as cores já aparecem antes.
+  const [pacote, setPacote] = useState({ id: null, componentes: {} });
+  useEffect(() => {
+    const id = ativo?.id;
+    if (!id || !TEMAS[id] || pacote.id === id) return;
+    let vivo = true;
+    TEMAS[id]
+      .carregar()
+      .then((m) => vivo && setPacote({ id, componentes: { ...m } }))
+      .catch(() => {}); // sem rede para o pacote: o tema fica só com fundo e mensagem
+    return () => {
+      vivo = false;
+    };
+  }, [ativo?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const componentes = pacote.id === ativo?.id ? pacote.componentes : {};
   const valor = useMemo(
-    () => (ativo && TEMAS[ativo.id] ? { ...TEMA_PADRAO, ...TEMAS[ativo.id], ...ativo } : TEMA_PADRAO),
-    [ativo?.id, ativo?.mensagem, ativo?.efeitos, ativo?.previa], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (ativo && TEMAS[ativo.id] ? { ...TEMA_PADRAO, ...TEMAS[ativo.id], ...componentes, ...ativo } : TEMA_PADRAO),
+    [ativo?.id, ativo?.mensagem, ativo?.efeitos, ativo?.previa, componentes], // eslint-disable-line react-hooks/exhaustive-deps
   );
   return <TemaContext.Provider value={valor}>{children}</TemaContext.Provider>;
 }

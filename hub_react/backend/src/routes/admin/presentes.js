@@ -1,17 +1,19 @@
 import { Router } from 'express';
 import { query, queryOne } from '../../db.js';
+import { invalidarAoAlterar, urlVersionada, versoesDe } from '../../imagens.js';
 import { HttpError, flag, idParam, imagemEnviada, textoObrigatorio, uploadImagem } from '../../util.js';
 
 // Produtos do saco de presentes (tema de Natal).
 const router = Router();
+router.use(invalidarAoAlterar('presentes'));
 
 async function existe(id) {
   if (!(await queryOne('SELECT id FROM presentes WHERE id = ?', [id]))) throw new HttpError(404, 'Presente não encontrado.');
 }
 
 router.get('/', async (req, res) => {
-  const presentes = await query('SELECT id, nome, ativo FROM presentes ORDER BY nome');
-  res.json(presentes.map((p) => ({ ...p, ativo: Boolean(p.ativo), imagem: `/api/presentes/${p.id}/imagem` })));
+  const [presentes, versoes] = await Promise.all([query('SELECT id, nome, ativo FROM presentes ORDER BY nome'), versoesDe('presentes')]);
+  res.json(presentes.map((p) => ({ ...p, ativo: Boolean(p.ativo), imagem: urlVersionada('presentes', p.id, versoes) })));
 });
 
 router.post('/', uploadImagem, async (req, res) => {

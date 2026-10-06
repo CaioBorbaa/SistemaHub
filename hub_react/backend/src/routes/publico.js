@@ -3,7 +3,8 @@ import { query, queryOne } from '../db.js';
 import { exigeLogin } from '../auth.js';
 import { climaPorIp, tamanhoCache } from '../clima.js';
 import { lerConfig, temaAtivo } from '../temas.js';
-import { enviarBlob, idParam, ipDoCliente } from '../util.js';
+import { idParam, ipDoCliente } from '../util.js';
+import { enviarImagemOtimizada, urlVersionada, versoesDe } from '../imagens.js';
 
 const router = Router();
 
@@ -34,7 +35,7 @@ async function avisoAtivo() {
  * na ordem configurada), banners ativos e o aviso em destaque.
  */
 router.get('/hub', exigeLogin, async (req, res) => {
-  const [linhas, banners, aviso] = await Promise.all([
+  const [linhas, banners, aviso, versoes] = await Promise.all([
     query(`
       SELECT c.id AS categoria_id, c.nome AS categoria, l.id, l.nome, l.url
       FROM links AS l
@@ -45,6 +46,7 @@ router.get('/hub', exigeLogin, async (req, res) => {
     `),
     bannersAtivos(),
     avisoAtivo(),
+    versoesDe('links'),
   ]);
 
   const secoes = new Map();
@@ -54,7 +56,8 @@ router.get('/hub', exigeLogin, async (req, res) => {
     }
     const secao = secoes.get(linha.categoria_id);
     if (!secao.links.some((l) => l.id === linha.id)) {
-      secao.links.push({ id: linha.id, nome: linha.nome, url: linha.url });
+      // ícone leve e com versão na URL (o navegador guarda em cache até a imagem mudar)
+      secao.links.push({ id: linha.id, nome: linha.nome, url: linha.url, imagem: urlVersionada('links', linha.id, versoes) });
     }
   }
 
@@ -66,15 +69,11 @@ router.get('/hub', exigeLogin, async (req, res) => {
       link: b.link_url && b.link_url !== '#' ? b.link_url : null,
       popup: b.popup_nome ? urlBanner(b.popup_nome) : null, // imagem aberta no centro da tela ao clicar
     })),
-    aviso: aviso && { ...aviso, imagem: `/api/avisos/${aviso.id}/imagem` },
+    aviso: aviso && { ...aviso, imagem: urlVersionada('avisos', aviso.id, await versoesDe('avisos')) },
   });
 });
 
-router.get('/links/:id/imagem', exigeLogin, async (req, res) => {
-  const linha = await queryOne('SELECT imagem FROM links WHERE id = ?', [idParam(req)]);
-  if (!linha?.imagem) return res.status(404).json({ erro: 'Imagem não encontrada' });
-  enviarBlob(res, linha.imagem);
-});
+router.get('/links/:id/imagem', exigeLogin, (req, res) => enviarImagemOtimizada(req, res, 'links', idParam(req)));
 
 router.post('/links/:id/clique', exigeLogin, async (req, res) => {
   try {
@@ -89,11 +88,7 @@ router.post('/links/:id/clique', exigeLogin, async (req, res) => {
   res.status(204).end();
 });
 
-router.get('/avisos/:id/imagem', exigeLogin, async (req, res) => {
-  const linha = await queryOne('SELECT imagem, imagem_tipo FROM avisos WHERE id = ?', [idParam(req)]);
-  if (!linha?.imagem) return res.status(404).json({ erro: 'Imagem não encontrada' });
-  enviarBlob(res, linha.imagem, linha.imagem_tipo);
-});
+router.get('/avisos/:id/imagem', exigeLogin, (req, res) => enviarImagemOtimizada(req, res, 'avisos', idParam(req)));
 
 // Tema comemorativo do dia (público: também decora a tela de login)
 router.get('/tema', async (req, res) => {
@@ -104,18 +99,14 @@ router.get('/tema', async (req, res) => {
 // Produtos ativos do saco de presentes (tema de Natal); o sorteio é feito no navegador
 router.get('/presentes', exigeLogin, async (req, res) => {
   try {
-    const presentes = await query('SELECT id, nome FROM presentes WHERE ativo = 1');
-    res.json(presentes.map((p) => ({ ...p, imagem: `/api/presentes/${p.id}/imagem` })));
+    const [presentes, versoes] = await Promise.all([query('SELECT id, nome FROM presentes WHERE ativo = 1'), versoesDe('presentes')]);
+    res.json(presentes.map((p) => ({ ...p, imagem: urlVersionada('presentes', p.id, versoes) })));
   } catch {
     res.json([]); // tabela ainda não migrada: o saco simplesmente fica vazio
   }
 });
 
-router.get('/presentes/:id/imagem', exigeLogin, async (req, res) => {
-  const linha = await queryOne('SELECT imagem, imagem_tipo FROM presentes WHERE id = ?', [idParam(req)]);
-  if (!linha?.imagem) return res.status(404).json({ erro: 'Imagem não encontrada' });
-  enviarBlob(res, linha.imagem, linha.imagem_tipo);
-});
+router.get('/presentes/:id/imagem', exigeLogin, (req, res) => enviarImagemOtimizada(req, res, 'presentes', idParam(req)));
 
 router.get('/clima', async (req, res) => {
   res.json(await climaPorIp(ipDoCliente(req)));

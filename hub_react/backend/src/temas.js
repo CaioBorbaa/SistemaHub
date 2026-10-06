@@ -8,6 +8,9 @@ import { HttpError } from './util.js';
  */
 export const TEMAS = {
   pascoa: { mensagem: '🐰 Feliz Páscoa! 🥚', periodoAuto: periodoPascoa },
+  'festa-junina': { mensagem: '🌽 Arraiá do Hub! Viva São João! 🔥', periodoAuto: (ano) => periodoFixo(ano, '06-01', '06-30') },
+  'festa-julina': { mensagem: '🎉 Arraiá Julino do Hub! 🌽', periodoAuto: (ano) => periodoFixo(ano, '07-01', '07-31') },
+  halloween: { mensagem: '🎃 Feliz Halloween! 👻', periodoAuto: (ano) => periodoFixo(ano, '10-24', '10-31') },
   natal: { mensagem: '🎄 Feliz Natal! 🎅', periodoAuto: (ano) => periodoFixo(ano, '12-01', '12-26') },
   'ano-novo': { mensagem: '🎆 Feliz Ano Novo! 🥂', periodoAuto: (ano) => periodoFixo(ano, '12-27', '01-06') },
 };

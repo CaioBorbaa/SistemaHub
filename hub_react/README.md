@@ -85,6 +85,7 @@ Use um gerenciador de processos (PM2, serviço do Windows, systemd) para manter 
 | `HG_WEATHER_API_KEY` | chave da HG Brasil |
 | `WEATHER_FALLBACK_IP` | IP público usado para o clima quando o acesso vem da rede interna |
 | `TRUST_PROXY`, `COOKIE_SECURE`, `PORT` | servidor |
+| `UPLOADS_DIR` | pasta dos arquivos enviados (padrão `uploads`) |
 
 ## Personalizando
 
@@ -102,11 +103,14 @@ Configurados em **/admin/temas**. No modo automático:
 | Tema | Período padrão |
 |---|---|
 | 🐰 Páscoa | 2 semanas antes do domingo de Páscoa até a segunda seguinte (calculado a cada ano) |
+| 🌽 Festa Junina | 01/06 a 30/06 |
+| 🎉 Festa Julina | 01/07 a 31/07 |
+| 🎃 Halloween | 24/10 a 31/10 |
 | 🎄 Natal | 01/12 a 26/12 |
 | 🎆 Ano Novo | 27/12 a 06/01 |
 
-Os temas mudam **só o fundo da página** (degradê claro + estampa suave + enfeites caindo devagar atrás dos ícones)
-e a mensagem do rodapé. **O cabeçalho e o rodapé ficam sempre na cor da marca.**
+Os temas mudam o fundo da página (degradê claro + estampa suave + enfeites caindo devagar atrás dos ícones),
+a mensagem do rodapé e podem ter um personagem cruzando o topo e enfeites logo abaixo dele. **O cabeçalho e o rodapé ficam sempre na cor da marca.**
 Cada tema pode ter período personalizado, mensagem própria e enfeites animados ligados/desligados.
 O botão **Pré-visualizar** abre o hub com o tema (só para administradores, via `?previa=`).
 As datas usam o fuso `America/Sao_Paulo` (variável `TIMEZONE` no `.env` para mudar).
@@ -114,6 +118,9 @@ As datas usam o fuso `America/Sao_Paulo` (variável `TIMEZONE` no `.env` para mu
 | Tema | No cabeçalho | Na página |
 |---|---|---|
 | 🐰 Páscoa | coelho correndo | ovos pendurados (balançam ao passar o mouse) + fundo pastel |
+| 🌽 Festa Junina | balões juninos | bandeirinhas, fogueira com fagulhas (telas largas) + confete de papel |
+| 🎉 Festa Julina | balões coloridos | bandeirinhas triangulares, fogueira + pipocas caindo |
+| 🎃 Halloween | abóbora de chapéu de bruxa correndo + morcego | aranhas penduradas (sobem ao passar o mouse), espantalho com corvo e fardos de feno (telas largas) + folhas de outono |
 | 🎄 Natal | Papai Noel no trenó com renas | árvore com galões Lukscolor/Futura (telas largas) + neve |
 | 🎆 Ano Novo | fogos de artifício | brilhos dourados no fundo |
 
@@ -132,6 +139,23 @@ cadastra os produtos iniciais de `backend/database/presentes/` se a tabela estiv
 1. `backend/src/temas.js` → adicione em `TEMAS` com a mensagem e a regra de datas.
 2. `frontend/src/temas/index.js` → adicione a aparência: degradê do fundo, estampa (crie em `estampas.js`)
    e, se quiser, um efeito em `Efeitos.jsx`. Mantenha as cores claras (tons 50–200) para não competir com os ícones.
+3. `frontend/src/temas/pacotes/<id>.js` → exporte os componentes do tema (personagem, enfeites, cenários).
+   Cada pacote é baixado só quando o tema está ativo.
+
+## Desempenho (PCs modestos)
+
+O hub foi ajustado para rodar leve em computadores fracos (medido com CPU 6× mais lenta e rede de 10 Mbit/s):
+1ª visita de ~3,2 s / 2,3 MB para ~1,5 s / 260 KB e todos os temas a ~60 quadros por segundo.
+
+- **Ícones**: o banco guarda a imagem original, mas a API entrega uma versão WebP reduzida (`sharp`), com
+  cache de 1 ano no navegador. A URL leva a versão (`?v=...`), então trocar o ícone no painel aparece na hora.
+- **Compressão gzip** nas respostas e cache longo dos arquivos de `/assets` (o `index.html` é sempre revalidado).
+- **Código dividido**: o painel admin e cada tema são baixados só quando usados; banners carregam só o atual e o próximo.
+- **Animações**: só `transform`/`opacity` (placa de vídeo). Personagens e cenários alternam "poses" prontas
+  (componente `temas/Quadros.jsx`) em vez de animar partes do desenho. Enfeites fora da tela ficam pausados
+  e PCs com até 4 núcleos/4 GB recebem metade das partículas (`src/lib/desempenho.js`).
+- **Atenção ao criar animações**: keyframes usados direto em `style={{ animation: ... }}` devem ficar **fora** do
+  bloco `@theme` do `index.css` — o Tailwind só publica os keyframes do `@theme` que tenham classe `animate-*` em uso.
 
 ## Diferenças em relação ao sistema Flask
 
