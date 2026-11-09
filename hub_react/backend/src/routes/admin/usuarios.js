@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { config, ehNivelAdmin } from '../../config.js';
+import { config, ehNivelAdmin, temPainel } from '../../config.js';
+import { niveisDoEnum } from '../../niveis.js';
 import { query, queryOne, transacao } from '../../db.js';
 import { HttpError, cpfValido, flag, idParam, somenteDigitos, textoObrigatorio } from '../../util.js';
 
@@ -27,20 +28,6 @@ function dadosDoFormulario(body) {
     ativo: flag(body?.ativo ?? '1'),
     senha,
   };
-}
-
-/**
- * Se nivel_acesso for ENUM no banco (ex.: 'admin','rh','colaborador'),
- * devolve os valores permitidos; se for texto livre, null.
- */
-async function niveisDoEnum() {
-  const coluna = await queryOne(
-    `SELECT COLUMN_TYPE AS tipo FROM information_schema.COLUMNS
-     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'nivel_acesso'`,
-  );
-  const enumerado = /^enum\((.*)\)$/i.exec(coluna?.tipo ?? '');
-  if (!enumerado) return null;
-  return [...enumerado[1].matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replace(/''/g, "'"));
 }
 
 async function validarNivel(nivel) {
@@ -74,9 +61,10 @@ router.get('/', async (req, res) => {
   ]);
   res.json({
     usuarios: usuarios.map((u) => ({ ...u, ativo: Boolean(u.ativo), tem_senha: Boolean(u.tem_senha) })),
-    niveis: niveisFixos ?? [...new Set([...niveis.map((n) => n.nivel), ...config.niveisAdmin])].filter(Boolean).sort(),
+    niveis: niveisFixos ?? [...new Set([...niveis.map((n) => n.nivel), ...config.niveisAdmin, ...config.niveisRh])].filter(Boolean).sort(),
     niveisFixos: Boolean(niveisFixos),
     niveisAdmin: config.niveisAdmin,
+    niveisRh: config.niveisRh,
     senhaMinima: SENHA_MINIMA,
   });
 });
@@ -85,8 +73,8 @@ router.post('/', async (req, res) => {
   const dados = dadosDoFormulario(req.body);
   await validarNivel(dados.nivel_acesso);
   await validarCpfUnico(dados.cpf);
-  if (ehNivelAdmin(dados.nivel_acesso) && !dados.senha) {
-    throw new HttpError(400, 'Defina uma senha para o administrador acessar o painel.');
+  if (temPainel(dados.nivel_acesso) && !dados.senha) {
+    throw new HttpError(400, 'Defina uma senha para esse usuário acessar o painel.');
   }
   const hash = dados.senha ? await bcrypt.hash(dados.senha, 12) : null;
   const r = await query(
@@ -102,8 +90,8 @@ router.put('/:id', async (req, res) => {
   protegerProprioUsuario(req, usuario.id, dados);
   await validarNivel(dados.nivel_acesso);
   await validarCpfUnico(dados.cpf, usuario.id);
-  if (ehNivelAdmin(dados.nivel_acesso) && !dados.senha && !usuario.senha_hash) {
-    throw new HttpError(400, 'Defina uma senha para o administrador acessar o painel.');
+  if (temPainel(dados.nivel_acesso) && !dados.senha && !usuario.senha_hash) {
+    throw new HttpError(400, 'Defina uma senha para esse usuário acessar o painel.');
   }
 
   await query('UPDATE usuarios SET nome_completo = ?, cpf = ?, nivel_acesso = ?, ativo = ? WHERE id = ?', [

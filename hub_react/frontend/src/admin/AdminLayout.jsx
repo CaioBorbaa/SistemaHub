@@ -1,26 +1,46 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  ExternalLink, Images, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Menu, Sparkles, Tags, Users, X,
+  ExternalLink, History, Images, RefreshCw, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Menu, Sparkles, Tags, Users, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FeedbackProvider } from './ui/Feedback';
 import Carregando from '../components/Carregando';
 
-const MENU = [
-  { para: '/admin', rotulo: 'Visão geral', icone: LayoutDashboard, fim: true },
-  { para: '/admin/sistemas', rotulo: 'Sistemas', icone: LayoutGrid },
-  { para: '/admin/categorias', rotulo: 'Categorias', icone: Tags },
-  { para: '/admin/banners', rotulo: 'Banners', icone: Images },
-  { para: '/admin/avisos', rotulo: 'Avisos', icone: Megaphone },
-  { para: '/admin/temas', rotulo: 'Temas', icone: Sparkles },
-  { para: '/admin/usuarios', rotulo: 'Usuários', icone: Users },
-];
+// Os dois painéis (T.I. e RH) usam este mesmo layout; muda o menu e o selo.
+const PAINEIS = {
+  admin: {
+    nome: 'Painel administrativo',
+    selo: 'Admin',
+    login: '/admin/login',
+    menu: [
+      { para: '/admin', rotulo: 'Visão geral', icone: LayoutDashboard, fim: true },
+      { para: '/admin/sistemas', rotulo: 'Sistemas', icone: LayoutGrid },
+      { para: '/admin/categorias', rotulo: 'Categorias', icone: Tags },
+      { para: '/admin/banners', rotulo: 'Banners', icone: Images },
+      { para: '/admin/avisos', rotulo: 'Avisos', icone: Megaphone },
+      { para: '/admin/temas', rotulo: 'Temas', icone: Sparkles },
+      { para: '/admin/usuarios', rotulo: 'Usuários', icone: Users },
+    ],
+  },
+  rh: {
+    nome: 'Painel do RH',
+    selo: 'RH',
+    login: '/rh/login',
+    menu: [
+      { para: '/rh', rotulo: 'Visão geral', icone: LayoutDashboard, fim: true },
+      { para: '/rh/colaboradores', rotulo: 'Colaboradores', icone: Users },
+      { para: '/rh/avisos', rotulo: 'Avisos', icone: Megaphone },
+      { para: '/rh/factorial', rotulo: 'Factorial', icone: RefreshCw },
+      { para: '/rh/historico', rotulo: 'Histórico', icone: History },
+    ],
+  },
+};
 
-function Navegacao({ aoNavegar }) {
+function Navegacao({ painel, aoNavegar }) {
   return (
-    <nav className="flex flex-1 flex-col gap-1 px-3" aria-label="Painel administrativo">
-      {MENU.map(({ para, rotulo, icone: Icone, fim }) => (
+    <nav className="flex flex-1 flex-col gap-1 px-3" aria-label={painel.nome}>
+      {painel.menu.map(({ para, rotulo, icone: Icone, fim }) => (
         <NavLink
           key={para}
           to={para}
@@ -44,23 +64,23 @@ function Navegacao({ aoNavegar }) {
   );
 }
 
-function Lateral({ aoNavegar }) {
+function Lateral({ painel, aoNavegar }) {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
 
   async function sair() {
     await logout();
-    navigate('/admin/login', { replace: true });
+    navigate(painel.login, { replace: true });
   }
 
   return (
     <div className="flex h-full flex-col bg-white">
       <div className="flex h-16 items-center gap-3 border-b border-gray-100 px-6">
         <img src="/images/logo_azul_laranja.png" alt="Tintomax" className="h-7" />
-        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-gray-500 uppercase">Admin</span>
+        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-gray-500 uppercase">{painel.selo}</span>
       </div>
       <div className="flex flex-1 flex-col overflow-y-auto py-4">
-        <Navegacao aoNavegar={aoNavegar} />
+        <Navegacao painel={painel} aoNavegar={aoNavegar} />
         <div className="mt-4 px-3">
           <Link to="/" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900">
             <ExternalLink className="size-5 text-gray-400" aria-hidden />
@@ -84,7 +104,8 @@ function Lateral({ aoNavegar }) {
   );
 }
 
-export default function AdminLayout() {
+export default function AdminLayout({ painel: tipo = 'admin' }) {
+  const painel = PAINEIS[tipo];
   const [menuAberto, setMenuAberto] = useState(false);
   const local = useLocation();
 
@@ -95,7 +116,7 @@ export default function AdminLayout() {
       <div className="min-h-screen bg-gray-50">
         {/* Lateral fixa (desktop) */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-gray-200 lg:block">
-          <Lateral />
+          <Lateral painel={painel} />
         </aside>
 
         {/* Gaveta (mobile) */}
@@ -111,7 +132,7 @@ export default function AdminLayout() {
               >
                 <X className="size-6" />
               </button>
-              <Lateral aoNavegar={() => setMenuAberto(false)} />
+              <Lateral painel={painel} aoNavegar={() => setMenuAberto(false)} />
             </aside>
           </div>
         )}

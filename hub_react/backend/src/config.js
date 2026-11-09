@@ -37,6 +37,25 @@ export const config = {
     .map((n) => n.trim().toLowerCase())
     .filter(Boolean),
 
+  // Valores de usuarios.nivel_acesso que entram no painel do RH (/rh)
+  niveisRh: (process.env.RH_LEVELS || 'rh')
+    .split(',')
+    .map((n) => n.trim().toLowerCase())
+    .filter(Boolean),
+
+  // Integração com o Factorial (cadastro de colaboradores pelo CPF)
+  factorial: {
+    chave: process.env.FACTORIAL_API_KEY || '',
+    url: (process.env.FACTORIAL_API_URL || 'https://api.factorialhr.com').replace(/\/+$/, ''),
+    versao: process.env.FACTORIAL_API_VERSION || '2026-10-01',
+    // de quantas em quantas horas sincroniza sozinho (0 = só pelo botão no painel do RH)
+    intervaloHoras: Number(process.env.FACTORIAL_SYNC_HORAS ?? 6),
+    // trava de segurança: a sincronização automática não bloqueia mais que isso de uma vez
+    limiteBloqueios: Number(process.env.FACTORIAL_MAX_BLOQUEIOS || 20),
+    // campo do funcionário com o CPF; vazio = descobre sozinho (identifier, social_security_number...)
+    campoCpf: process.env.FACTORIAL_CAMPO_CPF || '',
+  },
+
   clima: {
     chaveHg: process.env.HG_WEATHER_API_KEY || '',
     // IP público usado quando o acesso vem da rede interna (IPs privados não têm geolocalização)
@@ -60,4 +79,13 @@ export const config = {
 
 export function ehNivelAdmin(nivel) {
   return config.niveisAdmin.includes(String(nivel || '').trim().toLowerCase());
+}
+
+export function ehNivelRh(nivel) {
+  return config.niveisRh.includes(String(nivel || '').trim().toLowerCase());
+}
+
+/** Níveis que entram em algum painel (TI ou RH) e por isso precisam de senha. */
+export function temPainel(nivel) {
+  return ehNivelAdmin(nivel) || ehNivelRh(nivel);
 }

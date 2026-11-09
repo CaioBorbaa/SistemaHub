@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { LogOut, ShieldCheck, User } from 'lucide-react';
+import { IdCard, LogOut, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 /** Botão flutuante (canto inferior direito) com nome, nível e "Sair". */
@@ -41,6 +41,12 @@ export default function MenuUsuario() {
             <Link to="/admin" className={item}>
               <ShieldCheck className="size-5" aria-hidden />
               Painel administrativo
+            </Link>
+          )}
+          {usuario.podeRh && (
+            <Link to="/rh" className={item}>
+              <IdCard className="size-5" aria-hidden />
+              Painel do RH
             </Link>
           )}
           <button type="button" onClick={sair} className={item}>

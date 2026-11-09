@@ -82,6 +82,7 @@ Use um gerenciador de processos (PM2, serviço do Windows, systemd) para manter 
 | `SESSION_SECRET` | assina o cookie de sessão — valor aleatório longo |
 | `SESSION_HOURS` | duração da sessão (padrão 12 h) |
 | `ADMIN_LEVELS` | valores de `nivel_acesso` que entram no painel (padrão `admin`; ex.: `admin,ti`) |
+| `RH_LEVELS` | valores de `nivel_acesso` que entram no painel do RH (padrão `rh`) |
 | `HG_WEATHER_API_KEY` | chave da HG Brasil |
 | `WEATHER_FALLBACK_IP` | IP público usado para o clima quando o acesso vem da rede interna |
 | `TRUST_PROXY`, `COOKIE_SECURE`, `PORT` | servidor |
@@ -95,6 +96,44 @@ Use um gerenciador de processos (PM2, serviço do Windows, systemd) para manter 
 - **Nova tela no admin**: crie a rota em `backend/src/routes/admin/`, registre em `backend/src/server.js`,
   crie a página em `frontend/src/admin/pages/` e adicione em `App.jsx` + `MENU`.
   Os componentes prontos ficam em `frontend/src/admin/ui/` (Modal, Toggle, EntradaImagem, ListaOrdenavel, toasts/confirmação).
+
+## Painel do RH (`/rh`)
+
+Painel separado e mais limitado para o setor de RH, com login próprio (CPF + senha) em `/rh/login`.
+
+| O RH pode | O RH não pode |
+|---|---|
+| Cadastrar, editar e liberar/bloquear CPFs de **colaboradores** | Ver ou alterar contas da T.I. ou do próprio RH |
+| Cadastrar vários de uma vez (colando nome e CPF da planilha) | Dar nível de acesso ou senha a ninguém |
+| Excluir só cadastro feito por engano (quem nunca entrou no hub) | Excluir quem já usou o hub (deve bloquear) |
+| Publicar avisos (popup do hub) | Mexer em sistemas, banners, categorias, temas |
+| Ver a visão geral (quem nunca entrou, sem acesso há 60+ dias) e baixar a lista em planilha | Entrar no painel da T.I. |
+
+- **Criar a conta do RH**: em `/admin/usuarios`, cadastre a pessoa com nível `rh` e uma senha.
+  Quais níveis entram no painel do RH é definido em `RH_LEVELS` no `.env` (padrão `rh`).
+- **Histórico**: tudo o que o RH faz fica registrado (quem, o quê e quando) em `/rh/historico` (tabela `historico_rh`, criada pelo `npm run migrar`).
+- A T.I. também entra em `/rh` com o login dela, para dar suporte.
+
+### Integração com o Factorial
+
+O Factorial é a fonte dos colaboradores: quem está **ativo** lá pode entrar no hub com o CPF e quem é **desligado** lá
+é bloqueado aqui. O hub só **lê** o Factorial (`GET /api/<versão>/resources/employees/employees`), nunca altera nada lá.
+
+1. No Factorial, um administrador cria a chave em **Configuração → API → Criar chave de API**.
+2. No `backend/.env` do servidor: `FACTORIAL_API_KEY=<chave>` (veja as outras opções no `.env.example`) e reinicie.
+3. Em **/rh → Factorial**, clique em **Verificar agora**: aparece o que mudaria (sem alterar nada). Confira e clique em **Aplicar sincronização**.
+4. Depois disso roda sozinho a cada `FACTORIAL_SYNC_HORAS` horas (padrão 6; `0` = só pelo botão).
+
+Regras: contas da T.I./RH nunca são alteradas; quem o RH bloqueou não é reativado sozinho; quem está no hub mas não
+no Factorial (terceiros) continua com acesso; o nome no hub acompanha o do Factorial; a data de desligamento vale até
+o fim do dia. A sincronização automática **pausa** se for bloquear mais que `FACTORIAL_MAX_BLOQUEIOS` pessoas de uma
+vez (proteção contra erro na API) — o RH confere e aplica pelo botão. Tudo fica no histórico do RH.
+
+O CPF é procurado nos campos `identifier`, `social_security_number` e `company_identifier` do funcionário (o primeiro
+com CPF válido vence; a tela mostra qual foi usado). Para fixar um campo: `FACTORIAL_CAMPO_CPF`.
+A API do Factorial lança versões trimestrais que valem 1 ano: atualize `FACTORIAL_API_VERSION` quando avisarem.
+**A chave da API dá acesso a todos os dados do Factorial**: fica só no `.env` do servidor e nunca é enviada ao navegador.
+- Desativar a conta do RH em `/admin/usuarios` corta o acesso na hora, mesmo com o painel aberto.
 
 ## Temas comemorativos
 

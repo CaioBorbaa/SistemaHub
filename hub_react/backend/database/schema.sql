@@ -96,3 +96,14 @@ CREATE TABLE IF NOT EXISTS presentes (
   ativo        TINYINT(1) NOT NULL DEFAULT 1,
   criado_em    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- O que o RH fez no painel dele (cadastros, edições, ativações, exclusões, avisos)
+CREATE TABLE IF NOT EXISTS historico_rh (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id  INT NULL,
+  autor       VARCHAR(150) NOT NULL,
+  acao        VARCHAR(30) NOT NULL,
+  descricao   VARCHAR(500) NOT NULL,
+  data_hora   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_data (data_hora)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

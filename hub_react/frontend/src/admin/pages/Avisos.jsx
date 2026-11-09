@@ -12,7 +12,7 @@ import { useAcoesLista } from '../ui/useAcoesLista';
 
 const data = (iso) => new Date(iso.replace(' ', 'T')).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
 
-function FormularioAviso({ aviso, aoFechar, aoSalvar }) {
+function FormularioAviso({ base, aviso, aoFechar, aoSalvar }) {
   const novo = !aviso.id;
   const { avisar } = useFeedback();
   const [titulo, setTitulo] = useState(aviso.titulo ?? '');
@@ -28,7 +28,7 @@ function FormularioAviso({ aviso, aoFechar, aoSalvar }) {
     setSalvando(true);
     setErro('');
     try {
-      await api(novo ? '/admin/avisos' : `/admin/avisos/${aviso.id}`, {
+      await api(novo ? base : `${base}/${aviso.id}`, {
         method: novo ? 'POST' : 'PUT',
         form: paraFormData({ titulo, link_url: link, ativo, imagem }),
       });
@@ -75,11 +75,12 @@ function FormularioAviso({ aviso, aoFechar, aoSalvar }) {
   );
 }
 
-export default function Avisos() {
-  const { dados, erro, carregando, recarregar, setDados } = useApi('/admin/avisos');
+/** `base`: '/admin/avisos' (painel da T.I.) ou '/rh/avisos' (painel do RH). */
+export default function Avisos({ base = '/admin/avisos' }) {
+  const { dados, erro, carregando, recarregar, setDados } = useApi(base);
   const [editando, setEditando] = useState(null);
   const lista = dados ?? [];
-  const acoes = useAcoesLista({ base: '/admin/avisos', lista, setLista: setDados, recarregar });
+  const acoes = useAcoesLista({ base, lista, setLista: setDados, recarregar });
   const emExibicao = lista.find((a) => a.ativo)?.id; // o ativo mais recente
 
   return (
@@ -119,6 +120,7 @@ export default function Avisos() {
 
       {editando && (
         <FormularioAviso
+          base={base}
           aviso={editando}
           aoFechar={() => setEditando(null)}
           aoSalvar={() => {

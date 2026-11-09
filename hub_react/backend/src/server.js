@@ -6,7 +6,8 @@ import compression from 'compression';
 import multer from 'multer';
 import { config } from './config.js';
 import { pool } from './db.js';
-import { exigeAdmin } from './auth.js';
+import { exigeAdmin, exigeRh } from './auth.js';
+import { registrarAoAlterar } from './historico.js';
 import authRoutes from './routes/auth.js';
 import publicoRoutes from './routes/publico.js';
 import dashboardRoutes from './routes/admin/dashboard.js';
@@ -17,6 +18,11 @@ import usuariosRoutes from './routes/admin/usuarios.js';
 import avisosRoutes from './routes/admin/avisos.js';
 import temasRoutes from './routes/admin/temas.js';
 import presentesRoutes from './routes/admin/presentes.js';
+import rhResumoRoutes from './routes/rh/resumo.js';
+import rhColaboradoresRoutes from './routes/rh/colaboradores.js';
+import rhHistoricoRoutes from './routes/rh/historico.js';
+import rhFactorialRoutes from './routes/rh/factorial.js';
+import { agendarSincronizacao } from './factorial.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -51,6 +57,26 @@ admin.use('/avisos', avisosRoutes);
 admin.use('/temas', temasRoutes);
 admin.use('/presentes', presentesRoutes);
 app.use('/api/admin', admin);
+
+// Painel do RH: só colaboradores, avisos e o histórico do que o próprio RH fez
+const rh = express.Router();
+rh.use(exigeRh);
+rh.use('/resumo', rhResumoRoutes);
+rh.use('/colaboradores', rhColaboradoresRoutes);
+rh.use(
+  '/avisos',
+  registrarAoAlterar((req) => {
+    const titulo = req.body?.titulo ? `"${req.body.titulo}"` : `#${req.path.split('/')[1]}`;
+    if (req.method === 'POST') return ['aviso', `Publicou o aviso ${titulo}`];
+    if (req.method === 'DELETE') return ['aviso', `Excluiu o aviso ${titulo}`];
+    if (req.method === 'PATCH') return ['aviso', `${req.body?.ativo ? 'Ativou' : 'Desativou'} o aviso ${titulo}`];
+    return ['aviso', `Editou o aviso ${titulo}`];
+  }),
+  avisosRoutes,
+);
+rh.use('/historico', rhHistoricoRoutes);
+rh.use('/factorial', rhFactorialRoutes);
+app.use('/api/rh', rh);
 
 app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 
@@ -99,6 +125,9 @@ const servidor = app.listen(config.porta, async () => {
   console.log(`🚀 Hub Tintomax (API) em http://localhost:${config.porta}`);
   console.log(`📍 Banco: ${config.db.user}@${config.db.host}/${config.db.database}`);
   console.log(`🌤️  API do clima: ${config.clima.chaveHg ? 'configurada' : 'NÃO configurada'}`);
+  console.log(`👥 Factorial: ${agendarSincronizacao()
+    ? `sincroniza a cada ${config.factorial.intervaloHoras} h`
+    : config.factorial.chave ? 'só pelo painel do RH' : 'NÃO configurado'}`);
   console.log(`🖥️  Front-end: ${fs.existsSync(indexHtml) ? config.pastas.frontend : 'não compilado (use o Vite em dev)'}`);
   try {
     await pool.query('SELECT 1');
