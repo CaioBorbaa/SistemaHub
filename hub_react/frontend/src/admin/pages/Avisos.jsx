@@ -75,7 +75,7 @@ function FormularioAviso({ base, aviso, aoFechar, aoSalvar }) {
   );
 }
 
-/** `base`: '/admin/avisos' (painel da T.I.) ou '/rh/avisos' (painel do RH). */
+/** `base` (API): '/admin/avisos' (T.I.), '/rh/avisos' (RH, grava no histórico do RH) ou '/marketing/avisos'. */
 export default function Avisos({ base = '/admin/avisos' }) {
   const { dados, erro, carregando, recarregar, setDados } = useApi(base);
   const [editando, setEditando] = useState(null);

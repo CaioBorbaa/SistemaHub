@@ -63,16 +63,16 @@ export default function Inicio() {
         {dados && (
           <div className="space-y-6">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Indicador icone={Users} rotulo="Com acesso liberado" valor={t.ativos} detalhe={`${numero.format(t.inativos)} bloqueado(s)`} para="/rh/colaboradores?filtro=ativos" />
-              <Indicador icone={LogIn} rotulo="Entraram hoje" valor={t.entraram_hoje} detalhe={`${numero.format(t.entraram_7_dias)} nos últimos 7 dias`} para="/rh/colaboradores?filtro=ativos" />
-              <Indicador icone={UserCheck} rotulo="Nunca entraram" valor={t.nunca_entraram} detalhe="Cadastrados que ainda não usaram o hub" para="/rh/colaboradores?filtro=nunca" />
-              <Indicador icone={UserX} rotulo={`Sem acesso há ${dados.diasSemAcesso}+ dias`} valor={t.sem_acesso} detalhe="Vale conferir se ainda estão na empresa" para="/rh/colaboradores?filtro=ativos" />
+              <Indicador icone={Users} rotulo="Com acesso liberado" valor={t.ativos} detalhe={`${numero.format(t.inativos)} bloqueado(s)`} para="/admin/rh/colaboradores?filtro=ativos" />
+              <Indicador icone={LogIn} rotulo="Entraram hoje" valor={t.entraram_hoje} detalhe={`${numero.format(t.entraram_7_dias)} nos últimos 7 dias`} para="/admin/rh/colaboradores?filtro=ativos" />
+              <Indicador icone={UserCheck} rotulo="Nunca entraram" valor={t.nunca_entraram} detalhe="Cadastrados que ainda não usaram o hub" para="/admin/rh/colaboradores?filtro=nunca" />
+              <Indicador icone={UserX} rotulo={`Sem acesso há ${dados.diasSemAcesso}+ dias`} valor={t.sem_acesso} detalhe="Vale conferir se ainda estão na empresa" para="/admin/rh/colaboradores?filtro=ativos" />
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <Atalho icone={UserPlus} titulo="Novo colaborador" texto="Liberar um CPF" para="/rh/colaboradores" />
-              <Atalho icone={FileSpreadsheet} titulo="Cadastrar vários" texto="Colar uma lista da planilha" para="/rh/colaboradores?importar=1" />
-              <Atalho icone={Megaphone} titulo="Publicar aviso" texto="Comunicado em popup no hub" para="/rh/avisos" />
+              <Atalho icone={UserPlus} titulo="Novo colaborador" texto="Liberar um CPF" para="/admin/rh/colaboradores" />
+              <Atalho icone={FileSpreadsheet} titulo="Cadastrar vários" texto="Colar uma lista da planilha" para="/admin/rh/colaboradores?importar=1" />
+              <Atalho icone={Megaphone} titulo="Publicar aviso" texto="Comunicado em popup no hub" para="/admin/rh/avisos" />
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">

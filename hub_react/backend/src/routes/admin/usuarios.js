@@ -61,10 +61,11 @@ router.get('/', async (req, res) => {
   ]);
   res.json({
     usuarios: usuarios.map((u) => ({ ...u, ativo: Boolean(u.ativo), tem_senha: Boolean(u.tem_senha) })),
-    niveis: niveisFixos ?? [...new Set([...niveis.map((n) => n.nivel), ...config.niveisAdmin, ...config.niveisRh])].filter(Boolean).sort(),
+    niveis: niveisFixos ?? [...new Set([...niveis.map((n) => n.nivel), ...config.niveisAdmin, ...config.niveisRh, ...config.niveisMarketing])].filter(Boolean).sort(),
     niveisFixos: Boolean(niveisFixos),
     niveisAdmin: config.niveisAdmin,
     niveisRh: config.niveisRh,
+    niveisMarketing: config.niveisMarketing,
     senhaMinima: SENHA_MINIMA,
   });
 });

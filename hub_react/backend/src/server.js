@@ -6,7 +6,7 @@ import compression from 'compression';
 import multer from 'multer';
 import { config } from './config.js';
 import { pool } from './db.js';
-import { exigeAdmin, exigeRh } from './auth.js';
+import { exigeAdmin, exigeMarketing, exigeRh } from './auth.js';
 import { registrarAoAlterar } from './historico.js';
 import authRoutes from './routes/auth.js';
 import publicoRoutes from './routes/publico.js';
@@ -77,6 +77,13 @@ rh.use(
 rh.use('/historico', rhHistoricoRoutes);
 rh.use('/factorial', rhFactorialRoutes);
 app.use('/api/rh', rh);
+
+// Marketing: só banners do carrossel e avisos (as mesmas listas que a T.I. vê)
+const marketing = express.Router();
+marketing.use(exigeMarketing);
+marketing.use('/banners', bannersRoutes);
+marketing.use('/avisos', avisosRoutes);
+app.use('/api/marketing', marketing);
 
 app.use('/api', (req, res) => res.status(404).json({ erro: 'Rota não encontrada.' }));
 

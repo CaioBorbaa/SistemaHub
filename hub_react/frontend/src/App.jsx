@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
 import { useAuth } from './context/AuthContext';
+import { inicioDoPainel } from './lib/painel';
 import Carregando from './components/Carregando';
 import PublicLayout from './components/PublicLayout';
 import Login from './pages/Login';
@@ -17,7 +18,7 @@ const Banners = lazy(() => import('./admin/pages/Banners'));
 const Usuarios = lazy(() => import('./admin/pages/Usuarios'));
 const Avisos = lazy(() => import('./admin/pages/Avisos'));
 const Temas = lazy(() => import('./admin/pages/Temas'));
-// Painel do RH (mesmo layout, menu próprio)
+// Telas do RH (dentro do painel administrativo, só para quem tem RH no perfil)
 const RhInicio = lazy(() => import('./rh/pages/Inicio'));
 const RhColaboradores = lazy(() => import('./rh/pages/Colaboradores'));
 const RhHistorico = lazy(() => import('./rh/pages/Historico'));
@@ -31,17 +32,32 @@ function ExigeLogin() {
   return <Outlet />;
 }
 
-/** Protege um painel: `campo` é "admin" (T.I.) ou "rh". */
-function ExigePainel({ campo, login }) {
+/** Protege o painel administrativo: entra quem tem alguma área liberada (T.I., RH, Marketing). */
+function ExigePainel() {
   const { usuario, carregando } = useAuth();
   const local = useLocation();
   if (carregando) return <Carregando tela />;
-  if (!usuario?.[campo]) return <Navigate to={login} replace state={{ de: local.pathname }} />;
+  if (!usuario?.painel) return <Navigate to="/admin/login" replace state={{ de: local.pathname + local.search }} />;
   return (
     <Suspense fallback={<Carregando tela />}>
       <Outlet />
     </Suspense>
   );
+}
+
+/** Libera as telas de uma área (`permissao`: "admin", "rh", "marketing"); sem ela, volta ao início do painel. */
+function Exige({ permissao }) {
+  const { usuario } = useAuth();
+  if (!usuario?.[permissao]) return <Navigate to={inicioDoPainel(usuario)} replace />;
+  return <Outlet />;
+}
+
+/** Endereços antigos do painel do RH (/rh/...) passam a abrir dentro de /admin/rh/... */
+function RedirecionaRh() {
+  const { '*': resto = '' } = useParams();
+  const { search } = useLocation();
+  const destino = resto === 'login' ? '/admin/login' : `/admin/rh${resto ? `/${resto}` : ''}`;
+  return <Navigate to={destino + search} replace />;
 }
 
 export default function App() {
@@ -63,37 +79,38 @@ export default function App() {
           </Suspense>
         }
       />
-      <Route path="/admin" element={<ExigePainel campo="admin" login="/admin/login" />}>
+      <Route path="/admin" element={<ExigePainel />}>
         <Route element={<AdminLayout />}>
-          <Route index element={<Dashboard />} />
-          <Route path="sistemas" element={<Sistemas />} />
-          <Route path="categorias" element={<Categorias />} />
-          <Route path="banners" element={<Banners />} />
-          <Route path="usuarios" element={<Usuarios />} />
-          <Route path="avisos" element={<Avisos />} />
-          <Route path="temas" element={<Temas />} />
+          {/* T.I. */}
+          <Route element={<Exige permissao="admin" />}>
+            <Route index element={<Dashboard />} />
+            <Route path="sistemas" element={<Sistemas />} />
+            <Route path="categorias" element={<Categorias />} />
+            <Route path="banners" element={<Banners />} />
+            <Route path="usuarios" element={<Usuarios />} />
+            <Route path="avisos" element={<Avisos />} />
+            <Route path="temas" element={<Temas />} />
+          </Route>
+          {/* RH */}
+          <Route path="rh" element={<Exige permissao="rh" />}>
+            <Route index element={<RhInicio />} />
+            <Route path="colaboradores" element={<RhColaboradores />} />
+            <Route path="avisos" element={<Avisos base="/rh/avisos" />} />
+            <Route path="historico" element={<RhHistorico />} />
+            <Route path="factorial" element={<RhFactorial />} />
+          </Route>
+          {/* Marketing: banners e avisos (API própria, /api/marketing) */}
+          <Route path="marketing" element={<Exige permissao="marketing" />}>
+            <Route index element={<Navigate to="banners" replace />} />
+            <Route path="banners" element={<Banners base="/marketing/banners" />} />
+            <Route path="avisos" element={<Avisos base="/marketing/avisos" />} />
+          </Route>
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
       </Route>
 
-      <Route
-        path="/rh/login"
-        element={
-          <Suspense fallback={<Carregando tela />}>
-            <AdminLogin painel="rh" />
-          </Suspense>
-        }
-      />
-      <Route path="/rh" element={<ExigePainel campo="rh" login="/rh/login" />}>
-        <Route element={<AdminLayout painel="rh" />}>
-          <Route index element={<RhInicio />} />
-          <Route path="colaboradores" element={<RhColaboradores />} />
-          <Route path="avisos" element={<Avisos base="/rh/avisos" />} />
-          <Route path="historico" element={<RhHistorico />} />
-          <Route path="factorial" element={<RhFactorial />} />
-          <Route path="*" element={<Navigate to="/rh" replace />} />
-        </Route>
-      </Route>
+      {/* endereços antigos do painel do RH */}
+      <Route path="/rh/*" element={<RedirecionaRh />} />
     </Routes>
   );
 }

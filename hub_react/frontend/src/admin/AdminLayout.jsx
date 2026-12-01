@@ -1,18 +1,22 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
-  ExternalLink, History, Images, RefreshCw, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Menu, Sparkles, Tags, Users, X,
+  ExternalLink, History, IdCard, Images, RefreshCw, LayoutDashboard, LayoutGrid, LogOut, Megaphone, Menu, Sparkles, Tags, Users, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FeedbackProvider } from './ui/Feedback';
 import Carregando from '../components/Carregando';
 
-// Os dois painéis (T.I. e RH) usam este mesmo layout; muda o menu e o selo.
-const PAINEIS = {
-  admin: {
-    nome: 'Painel administrativo',
-    selo: 'Admin',
-    login: '/admin/login',
+/**
+ * Menu do painel administrativo, em seções. Cada seção só aparece para quem tem a
+ * permissão dela no perfil (`usuario.admin`, `usuario.rh`...), que vem do nível de
+ * acesso. Para criar uma área nova (ex.: Marketing), acrescente uma seção aqui, as
+ * rotas em App.jsx e a permissão no back-end (auth.js).
+ */
+export const SECOES = [
+  {
+    titulo: 'T.I.',
+    permissao: 'admin',
     menu: [
       { para: '/admin', rotulo: 'Visão geral', icone: LayoutDashboard, fim: true },
       { para: '/admin/sistemas', rotulo: 'Sistemas', icone: LayoutGrid },
@@ -23,24 +27,47 @@ const PAINEIS = {
       { para: '/admin/usuarios', rotulo: 'Usuários', icone: Users },
     ],
   },
-  rh: {
-    nome: 'Painel do RH',
-    selo: 'RH',
-    login: '/rh/login',
+  {
+    titulo: 'RH',
+    permissao: 'rh',
     menu: [
-      { para: '/rh', rotulo: 'Visão geral', icone: LayoutDashboard, fim: true },
-      { para: '/rh/colaboradores', rotulo: 'Colaboradores', icone: Users },
-      { para: '/rh/avisos', rotulo: 'Avisos', icone: Megaphone },
-      { para: '/rh/factorial', rotulo: 'Factorial', icone: RefreshCw },
-      { para: '/rh/historico', rotulo: 'Histórico', icone: History },
+      { para: '/admin/rh', rotulo: 'Visão geral do RH', icone: IdCard, fim: true },
+      { para: '/admin/rh/colaboradores', rotulo: 'Colaboradores', icone: Users },
+      // a T.I. já tem "Avisos" na seção dela (é a mesma lista)
+      { para: '/admin/rh/avisos', rotulo: 'Avisos', icone: Megaphone, ocultarPara: 'admin' },
+      { para: '/admin/rh/factorial', rotulo: 'Factorial', icone: RefreshCw },
+      { para: '/admin/rh/historico', rotulo: 'Histórico', icone: History },
     ],
   },
-};
+  {
+    titulo: 'Marketing',
+    permissao: 'marketing',
+    // a T.I. já tem Banners e Avisos na seção dela (são as mesmas listas)
+    menu: [
+      { para: '/admin/marketing/banners', rotulo: 'Banners', icone: Images, ocultarPara: 'admin' },
+      { para: '/admin/marketing/avisos', rotulo: 'Avisos', icone: Megaphone, ocultarPara: 'admin' },
+    ],
+  },
+];
 
-function Navegacao({ painel, aoNavegar }) {
+/** Seções (e itens) que o usuário pode ver. */
+export function secoesDo(usuario) {
+  return SECOES.filter((s) => usuario?.[s.permissao])
+    .map((s) => ({ ...s, menu: s.menu.filter((item) => !(item.ocultarPara && usuario[item.ocultarPara])) }))
+    .filter((s) => s.menu.length);
+}
+
+function Navegacao({ usuario, aoNavegar }) {
+  const secoes = secoesDo(usuario);
+  const comTitulo = secoes.length > 1; // quem só tem uma área não precisa do título da seção
   return (
-    <nav className="flex flex-1 flex-col gap-1 px-3" aria-label={painel.nome}>
-      {painel.menu.map(({ para, rotulo, icone: Icone, fim }) => (
+    <nav className="flex flex-1 flex-col gap-4 px-3" aria-label="Painel administrativo">
+      {secoes.map((secao) => (
+        <div key={secao.titulo} className="flex flex-col gap-1">
+          {comTitulo && (
+            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-gray-400 uppercase">{secao.titulo}</p>
+          )}
+          {secao.menu.map(({ para, rotulo, icone: Icone, fim }) => (
         <NavLink
           key={para}
           to={para}
@@ -59,28 +86,30 @@ function Navegacao({ painel, aoNavegar }) {
             </>
           )}
         </NavLink>
+          ))}
+        </div>
       ))}
     </nav>
   );
 }
 
-function Lateral({ painel, aoNavegar }) {
+function Lateral({ aoNavegar }) {
   const { usuario, logout } = useAuth();
   const navigate = useNavigate();
 
   async function sair() {
     await logout();
-    navigate(painel.login, { replace: true });
+    navigate('/admin/login', { replace: true });
   }
 
   return (
     <div className="flex h-full flex-col bg-white">
       <div className="flex h-16 items-center gap-3 border-b border-gray-100 px-6">
         <img src="/images/logo_azul_laranja.png" alt="Tintomax" className="h-7" />
-        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-gray-500 uppercase">{painel.selo}</span>
+        <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-gray-500 uppercase">{usuario.admin ? 'Admin' : secoesDo(usuario).map((s) => s.titulo).join(' · ')}</span>
       </div>
       <div className="flex flex-1 flex-col overflow-y-auto py-4">
-        <Navegacao painel={painel} aoNavegar={aoNavegar} />
+        <Navegacao usuario={usuario} aoNavegar={aoNavegar} />
         <div className="mt-4 px-3">
           <Link to="/" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900">
             <ExternalLink className="size-5 text-gray-400" aria-hidden />
@@ -104,8 +133,7 @@ function Lateral({ painel, aoNavegar }) {
   );
 }
 
-export default function AdminLayout({ painel: tipo = 'admin' }) {
-  const painel = PAINEIS[tipo];
+export default function AdminLayout() {
   const [menuAberto, setMenuAberto] = useState(false);
   const local = useLocation();
 
@@ -116,7 +144,7 @@ export default function AdminLayout({ painel: tipo = 'admin' }) {
       <div className="min-h-screen bg-gray-50">
         {/* Lateral fixa (desktop) */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-gray-200 lg:block">
-          <Lateral painel={painel} />
+          <Lateral />
         </aside>
 
         {/* Gaveta (mobile) */}
@@ -132,7 +160,7 @@ export default function AdminLayout({ painel: tipo = 'admin' }) {
               >
                 <X className="size-6" />
               </button>
-              <Lateral painel={painel} aoNavegar={() => setMenuAberto(false)} />
+              <Lateral aoNavegar={() => setMenuAberto(false)} />
             </aside>
           </div>
         )}
