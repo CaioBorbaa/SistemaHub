@@ -14,7 +14,7 @@ hub_react/
 - Login só com CPF (usuários ativos da tabela `usuarios`)
 - Relógio, clima da cidade (HG Brasil, com cache de 30 min), carrossel de banners (10 s)
 - Botões por categoria; a categoria **geral** aparece em todas as abas (recolhível)
-- Pesquisa com `Ctrl+K` / `Esc`, menu do usuário flutuante com "Sair"
+- Menu do usuário flutuante com "Sair"
 - Novo: popup de **aviso** e registro de **cliques** em cada sistema
 
 **Painel administrativo (`/admin`)** — CPF **+ senha**, só para níveis de acesso administrativos:

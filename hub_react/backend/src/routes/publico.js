@@ -42,6 +42,8 @@ router.get('/hub', exigeLogin, async (req, res) => {
       JOIN link_categorias AS lc ON l.id = lc.link_id
       JOIN categorias AS c ON lc.categoria_id = c.id
       WHERE l.ativo = 1
+        -- links antigos (PHP/Flask) podiam ter URL vazia ou relativa: abririam o próprio hub
+        AND (l.url LIKE 'http://%' OR l.url LIKE 'https://%')
       ORDER BY c.ordem, c.nome, l.ordem, l.id
     `),
     bannersAtivos(),
