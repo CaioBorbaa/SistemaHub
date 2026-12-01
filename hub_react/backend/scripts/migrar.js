@@ -62,7 +62,29 @@ try {
     });
   }
 
-  // 5) Presentes iniciais do saco de Natal (só se a tabela estiver vazia)
+  // 5) Se usuarios.nivel_acesso for ENUM, acrescenta os níveis dos painéis que faltam
+  //    (ex.: "marketing"). Só adiciona no fim da lista: os valores atuais não mudam.
+  await passo('Níveis de acesso dos painéis (T.I., RH, Marketing)', async () => {
+    const col = await queryOne(
+      `SELECT COLUMN_TYPE AS tipo, IS_NULLABLE AS nulo, COLUMN_DEFAULT AS padrao FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'nivel_acesso'`,
+    );
+    const enumerado = /^enum((.*))$/i.exec(col?.tipo ?? '');
+    if (!enumerado) return false; // texto livre: qualquer nível já é aceito
+    const atuais = [...enumerado[1].matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replace(/''/g, "'"));
+    const faltam = [...new Set([...config.niveisAdmin, ...config.niveisRh, ...config.niveisMarketing])]
+      .filter((n) => !atuais.some((a) => a.toLowerCase() === n));
+    if (!faltam.length) return false;
+    const valores = [...atuais, ...faltam].map((v) => pool.escape(v)).join(', ');
+    // MySQL devolve o padrão sem aspas (colaborador); MariaDB, com aspas ('colaborador') ou 'NULL'
+    const bruto = col.padrao == null || col.padrao === 'NULL' ? null : col.padrao;
+    const valorPadrao = bruto == null ? null : (/^'(.*)'$/s.exec(bruto)?.[1].replace(/''/g, "'") ?? bruto);
+    const padrao = valorPadrao == null ? '' : ` DEFAULT ${pool.escape(valorPadrao)}`;
+    await query(`ALTER TABLE usuarios MODIFY nivel_acesso ENUM(${valores}) ${col.nulo === 'YES' ? 'NULL' : 'NOT NULL'}${padrao}`);
+    console.log(`  + acrescentado(s): ${faltam.join(', ')}`);
+  });
+
+  // 6) Presentes iniciais do saco de Natal (só se a tabela estiver vazia)
   await passo('Presentes iniciais do saco de Natal', async () => {
     const { total } = await queryOne('SELECT COUNT(*) AS total FROM presentes');
     if (Number(total) > 0) return false;

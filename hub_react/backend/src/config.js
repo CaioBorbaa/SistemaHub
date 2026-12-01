@@ -37,8 +37,14 @@ export const config = {
     .map((n) => n.trim().toLowerCase())
     .filter(Boolean),
 
-  // Valores de usuarios.nivel_acesso que entram no painel do RH (/rh)
+  // Valores de usuarios.nivel_acesso que veem as telas do RH no painel
   niveisRh: (process.env.RH_LEVELS || 'rh')
+    .split(',')
+    .map((n) => n.trim().toLowerCase())
+    .filter(Boolean),
+
+  // Valores de usuarios.nivel_acesso que veem as telas do Marketing no painel (banners e avisos)
+  niveisMarketing: (process.env.MARKETING_LEVELS || 'marketing')
     .split(',')
     .map((n) => n.trim().toLowerCase())
     .filter(Boolean),
@@ -85,7 +91,11 @@ export function ehNivelRh(nivel) {
   return config.niveisRh.includes(String(nivel || '').trim().toLowerCase());
 }
 
-/** Níveis que entram em algum painel (TI ou RH) e por isso precisam de senha. */
+export function ehNivelMarketing(nivel) {
+  return config.niveisMarketing.includes(String(nivel || '').trim().toLowerCase());
+}
+
+/** Níveis que têm alguma área no painel (T.I., RH, Marketing) e por isso precisam de senha. */
 export function temPainel(nivel) {
-  return ehNivelAdmin(nivel) || ehNivelRh(nivel);
+  return ehNivelAdmin(nivel) || ehNivelRh(nivel) || ehNivelMarketing(nivel);
 }

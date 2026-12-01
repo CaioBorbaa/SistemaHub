@@ -15,8 +15,8 @@ export async function niveisDoEnum() {
   return [...enumerado[1].matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replace(/''/g, "'"));
 }
 
-/** Níveis que dão acesso a algum painel (T.I. ou RH) — o RH não enxerga nem mexe nesses usuários. */
-export const niveisDePainel = () => [...new Set([...config.niveisAdmin, ...config.niveisRh])];
+/** Níveis que dão acesso ao painel (T.I., RH, Marketing) — o RH não enxerga nem mexe nesses usuários. */
+export const niveisDePainel = () => [...new Set([...config.niveisAdmin, ...config.niveisRh, ...config.niveisMarketing])];
 
 /** Nível dado a quem o RH cadastra: "colaborador" (ou o primeiro nível comum que o banco aceitar). */
 export async function nivelDoColaborador() {

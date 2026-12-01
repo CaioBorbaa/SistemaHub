@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { query, queryOne } from '../db.js';
-import { ehNivelAdmin, ehNivelRh } from '../config.js';
+import { ehNivelAdmin, ehNivelMarketing, ehNivelRh, temPainel } from '../config.js';
 import { dadosDaSessao, usuarioPublico } from '../auth.js';
 import { HttpError, ipDoCliente, somenteDigitos } from '../util.js';
 
@@ -52,6 +52,7 @@ router.post('/login', async (req, res) => {
   req.session.usuario = dadosDaSessao(usuario);
   req.session.admin = false;
   req.session.rh = false;
+  req.session.marketing = false;
   await registrarLogin(usuario.id, ipDoCliente(req));
   res.json({ usuario: usuarioPublico(req) });
 });
@@ -79,22 +80,23 @@ async function loginDePainel(req, podeEntrar) {
   return usuario;
 }
 
-// Login do painel da T.I.: CPF + senha, apenas para níveis administrativos.
-router.post('/admin/login', async (req, res) => {
-  await loginDePainel(req, ehNivelAdmin);
-  req.session.admin = true;
-  req.session.rh = false;
+/**
+ * Login único do painel administrativo: CPF + senha, para qualquer nível que tenha
+ * alguma área no painel. O que a pessoa vê depende do nível dela:
+ *   - T.I. (ADMIN_LEVELS): tudo, inclusive as telas do RH (suporte);
+ *   - RH (RH_LEVELS): só as telas do RH;
+ *   - Marketing (MARKETING_LEVELS): só as telas do Marketing (banners e avisos).
+ * /rh/login continua aceito para quem ainda usa o endereço antigo.
+ */
+async function loginDoPainel(req, res) {
+  const usuario = await loginDePainel(req, temPainel);
+  req.session.admin = ehNivelAdmin(usuario.nivel_acesso);
+  req.session.rh = ehNivelRh(usuario.nivel_acesso) || req.session.admin;
+  req.session.marketing = ehNivelMarketing(usuario.nivel_acesso) || req.session.admin;
   res.json({ usuario: usuarioPublico(req) });
-});
-
-// Login do painel do RH: CPF + senha, níveis do RH (e a T.I., para suporte).
-router.post('/rh/login', async (req, res) => {
-  const usuario = await loginDePainel(req, (nivel) => ehNivelRh(nivel) || ehNivelAdmin(nivel));
-  req.session.rh = true;
-  // quem é da T.I. continua com o acesso dela; o RH nunca ganha o painel da T.I.
-  req.session.admin = ehNivelAdmin(usuario.nivel_acesso) && Boolean(req.session.admin);
-  res.json({ usuario: usuarioPublico(req) });
-});
+}
+router.post('/admin/login', loginDoPainel);
+router.post('/rh/login', loginDoPainel);
 
 router.post('/logout', (req, res) => {
   req.session = null;

@@ -14,7 +14,7 @@ hub_react/
 - Login só com CPF (usuários ativos da tabela `usuarios`)
 - Relógio, clima da cidade (HG Brasil, com cache de 30 min), carrossel de banners (10 s)
 - Botões por categoria; a categoria **geral** aparece em todas as abas (recolhível)
-- Pesquisa com `Ctrl+K` / `Esc`, menu do usuário flutuante com "Sair"
+- Menu do usuário flutuante com "Sair"
 - Novo: popup de **aviso** e registro de **cliques** em cada sistema
 
 **Painel administrativo (`/admin`)** — CPF **+ senha**, só para níveis de acesso administrativos:
@@ -51,6 +51,7 @@ Só **acrescenta**, não apaga nada:
 - `links.imagem` passa de BLOB para MEDIUMBLOB (BLOB corta ícones acima de 64 KB)
 - Tabelas novas: `link_cliques`, `login_log`, `avisos`, `configuracoes` (temas), `presentes` (saco de Natal)
 - `banners.popup_nome` (imagem aberta ao clicar no banner)
+- se `usuarios.nivel_acesso` for ENUM, acrescenta no fim os níveis dos painéis que faltam (ex.: `marketing`)
 
 Faça um backup antes de rodar em produção. Para instalar do zero, `database/schema.sql` tem o esquema completo.
 
@@ -81,8 +82,9 @@ Use um gerenciador de processos (PM2, serviço do Windows, systemd) para manter 
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | banco MySQL |
 | `SESSION_SECRET` | assina o cookie de sessão — valor aleatório longo |
 | `SESSION_HOURS` | duração da sessão (padrão 12 h) |
-| `ADMIN_LEVELS` | valores de `nivel_acesso` que entram no painel (padrão `admin`; ex.: `admin,ti`) |
-| `RH_LEVELS` | valores de `nivel_acesso` que entram no painel do RH (padrão `rh`) |
+| `ADMIN_LEVELS` | valores de `nivel_acesso` da T.I.: veem todo o painel `/admin`, inclusive o RH (padrão `admin`; ex.: `admin,ti`) |
+| `RH_LEVELS` | valores de `nivel_acesso` do RH: veem só as telas do RH no painel `/admin` (padrão `rh`) |
+| `MARKETING_LEVELS` | valores de `nivel_acesso` do Marketing: veem só Banners e Avisos no painel `/admin` (padrão `marketing`) |
 | `HG_WEATHER_API_KEY` | chave da HG Brasil |
 | `WEATHER_FALLBACK_IP` | IP público usado para o clima quando o acesso vem da rede interna |
 | `TRUST_PROXY`, `COOKIE_SECURE`, `PORT` | servidor |
@@ -92,14 +94,25 @@ Use um gerenciador de processos (PM2, serviço do Windows, systemd) para manter 
 
 - **Cores da marca**: `frontend/src/index.css`, bloco `@theme` (`--color-brand` etc.) — vira `bg-brand`, `text-brand-dark`...
 - **Logos**: `frontend/public/images/`
-- **Menu do painel**: array `MENU` em `frontend/src/admin/AdminLayout.jsx`
+- **Menu do painel**: array `SECOES` em `frontend/src/admin/AdminLayout.jsx` (cada seção tem a `permissao` que a libera)
 - **Nova tela no admin**: crie a rota em `backend/src/routes/admin/`, registre em `backend/src/server.js`,
   crie a página em `frontend/src/admin/pages/` e adicione em `App.jsx` + `MENU`.
   Os componentes prontos ficam em `frontend/src/admin/ui/` (Modal, Toggle, EntradaImagem, ListaOrdenavel, toasts/confirmação).
 
-## Painel do RH (`/rh`)
+## Telas do RH e do Marketing (`/admin/rh`, `/admin/marketing`)
 
-Painel separado e mais limitado para o setor de RH, com login próprio (CPF + senha) em `/rh/login`.
+O RH usa o **mesmo painel administrativo** e o mesmo login (`/admin/login`, CPF + senha). O menu é montado
+pelo nível de acesso da pessoa:
+
+| Nível | O que aparece no menu |
+|---|---|
+| T.I. (`ADMIN_LEVELS`) | seção **T.I.** (visão geral, sistemas, categorias, banners, avisos, temas, usuários) **e** seção **RH** |
+| RH (`RH_LEVELS`) | só a seção **RH** (visão geral do RH, colaboradores, avisos, Factorial, histórico) |
+| Marketing (`MARKETING_LEVELS`) | só a seção **Marketing** (banners e avisos — as mesmas listas que a T.I. vê) |
+| Colaborador | não entra no painel |
+
+A permissão é conferida também na API (`/api/admin/*` só T.I.; `/api/rh/*` RH e T.I.; `/api/marketing/*` Marketing
+e T.I.), consultando o banco a cada chamada. Os endereços antigos (`/rh`, `/rh/login`, `/rh/colaboradores`...) redirecionam para os novos.
 
 | O RH pode | O RH não pode |
 |---|---|
@@ -110,9 +123,9 @@ Painel separado e mais limitado para o setor de RH, com login próprio (CPF + se
 | Ver a visão geral (quem nunca entrou, sem acesso há 60+ dias) e baixar a lista em planilha | Entrar no painel da T.I. |
 
 - **Criar a conta do RH**: em `/admin/usuarios`, cadastre a pessoa com nível `rh` e uma senha.
-  Quais níveis entram no painel do RH é definido em `RH_LEVELS` no `.env` (padrão `rh`).
-- **Histórico**: tudo o que o RH faz fica registrado (quem, o quê e quando) em `/rh/historico` (tabela `historico_rh`, criada pelo `npm run migrar`).
-- A T.I. também entra em `/rh` com o login dela, para dar suporte.
+  Quais níveis veem as telas do RH é definido em `RH_LEVELS` no `.env` (padrão `rh`).
+- **Histórico**: tudo o que o RH faz fica registrado (quem, o quê e quando) em `/admin/rh/historico` (tabela `historico_rh`, criada pelo `npm run migrar`).
+- A T.I. vê a seção RH no próprio painel, para dar suporte.
 
 ### Integração com o Factorial
 
@@ -121,7 +134,7 @@ O Factorial é a fonte dos colaboradores: quem está **ativo** lá pode entrar n
 
 1. No Factorial, um administrador cria a chave em **Configuração → API → Criar chave de API**.
 2. No `backend/.env` do servidor: `FACTORIAL_API_KEY=<chave>` (veja as outras opções no `.env.example`) e reinicie.
-3. Em **/rh → Factorial**, clique em **Verificar agora**: aparece o que mudaria (sem alterar nada). Confira e clique em **Aplicar sincronização**.
+3. Em **/admin/rh → Factorial**, clique em **Verificar agora**: aparece o que mudaria (sem alterar nada). Confira e clique em **Aplicar sincronização**.
 4. Depois disso roda sozinho a cada `FACTORIAL_SYNC_HORAS` horas (padrão 6; `0` = só pelo botão).
 
 Regras: contas da T.I./RH nunca são alteradas; quem o RH bloqueou não é reativado sozinho; quem está no hub mas não

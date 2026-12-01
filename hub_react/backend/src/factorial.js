@@ -135,7 +135,7 @@ export async function planejar() {
       if (f.ativo && f.nome) criar.push({ nome: f.nome, cpf: f.cpf });
       continue;
     }
-    if (temPainel(u.nivel_acesso)) continue; // contas da T.I./RH: só a T.I. mexe
+    if (temPainel(u.nivel_acesso)) continue; // contas do painel (T.I./RH/Marketing): só a T.I. mexe
     const item = { id: u.id, nome: u.nome_completo, cpf: u.cpf };
     if (!f.ativo && u.ativo) bloquear.push(item);
     if (f.ativo && !u.ativo) bloqueadosNoHub.push(item);

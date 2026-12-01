@@ -30,20 +30,14 @@ export function AuthProvider({ children }) {
     return d.usuario;
   }, []);
 
-  const loginRh = useCallback(async (cpf, senha) => {
-    const d = await api('/auth/rh/login', { method: 'POST', body: { cpf, senha } });
-    setUsuario(d.usuario);
-    return d.usuario;
-  }, []);
-
   const logout = useCallback(async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => {});
     setUsuario(null);
   }, []);
 
   const valor = useMemo(
-    () => ({ usuario, carregando, login, loginAdmin, loginRh, logout }),
-    [usuario, carregando, login, loginAdmin, loginRh, logout],
+    () => ({ usuario, carregando, login, loginAdmin, logout }),
+    [usuario, carregando, login, loginAdmin, logout],
   );
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;
 }

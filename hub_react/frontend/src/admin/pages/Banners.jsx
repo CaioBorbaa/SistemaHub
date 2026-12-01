@@ -17,7 +17,7 @@ const ACOES_CLIQUE = [
   { id: 'popup', titulo: 'Mostra uma imagem', texto: 'No centro da tela.', icone: Maximize2 },
 ];
 
-function FormularioBanner({ banner, aoFechar, aoSalvar }) {
+function FormularioBanner({ base, banner, aoFechar, aoSalvar }) {
   const novo = !banner.id;
   const { avisar } = useFeedback();
   const [acao, setAcao] = useState(banner.acao ?? 'nenhuma');
@@ -36,7 +36,7 @@ function FormularioBanner({ banner, aoFechar, aoSalvar }) {
     setSalvando(true);
     setErro('');
     try {
-      await api(novo ? '/admin/banners' : `/admin/banners/${banner.id}`, {
+      await api(novo ? base : `${base}/${banner.id}`, {
         method: novo ? 'POST' : 'PUT',
         form: paraFormData({ acao, link_url: acao === 'link' ? link : '', ativo, imagem, popup: acao === 'popup' ? popup : null }),
       });
@@ -125,11 +125,12 @@ function FormularioBanner({ banner, aoFechar, aoSalvar }) {
   );
 }
 
-export default function Banners() {
-  const { dados, erro, carregando, recarregar, setDados } = useApi('/admin/banners');
+/** `base` (API): '/admin/banners' (T.I.) ou '/marketing/banners' (Marketing). */
+export default function Banners({ base = '/admin/banners' }) {
+  const { dados, erro, carregando, recarregar, setDados } = useApi(base);
   const [editando, setEditando] = useState(null);
   const lista = dados ?? [];
-  const acoes = useAcoesLista({ base: '/admin/banners', lista, setLista: setDados, recarregar });
+  const acoes = useAcoesLista({ base, lista, setLista: setDados, recarregar });
 
   return (
     <>
@@ -184,6 +185,7 @@ export default function Banners() {
 
       {editando && (
         <FormularioBanner
+          base={base}
           banner={editando}
           aoFechar={() => setEditando(null)}
           aoSalvar={() => {

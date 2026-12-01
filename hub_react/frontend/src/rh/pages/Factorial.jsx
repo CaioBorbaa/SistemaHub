@@ -138,7 +138,7 @@ export default function Factorial() {
               <p className="mt-1">
                 Peça à T.I. para colocar a chave da API do Factorial (<code className="rounded bg-gray-100 px-1">FACTORIAL_API_KEY</code>) na
                 configuração do servidor. A chave é criada por um administrador no Factorial, em Configuração → API.
-                Enquanto isso, os CPFs podem ser cadastrados em <Link to="/rh/colaboradores" className="font-medium text-brand-dark underline">Colaboradores</Link>.
+                Enquanto isso, os CPFs podem ser cadastrados em <Link to="/admin/rh/colaboradores" className="font-medium text-brand-dark underline">Colaboradores</Link>.
               </p>
             </div>
           </Cartao>

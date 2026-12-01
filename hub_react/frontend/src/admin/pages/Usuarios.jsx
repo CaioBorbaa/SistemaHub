@@ -14,13 +14,13 @@ import { capitalizar } from '../../lib/texto';
 
 const POR_PAGINA = 20;
 
-function FormularioUsuario({ usuario, niveis, niveisFixos, niveisAdmin, niveisRh, senhaMinima, ehVoceMesmo, aoFechar, aoSalvar }) {
+function FormularioUsuario({ usuario, niveis, niveisFixos, niveisAdmin, niveisRh, niveisMarketing, senhaMinima, ehVoceMesmo, aoFechar, aoSalvar }) {
   const novo = !usuario.id;
   const { avisar } = useFeedback();
   const [form, setForm] = useState({
     nome_completo: usuario.nome_completo ?? '',
     cpf: formatarCpf(usuario.cpf ?? ''),
-    nivel_acesso: usuario.nivel_acesso ?? niveis.find((n) => !niveisAdmin.includes(n) && !niveisRh.includes(n)) ?? '',
+    nivel_acesso: usuario.nivel_acesso ?? niveis.find((n) => !niveisAdmin.includes(n) && !niveisRh.includes(n) && !niveisMarketing.includes(n)) ?? '',
     ativo: usuario.ativo ?? true,
     senha: '',
   });
@@ -32,7 +32,8 @@ function FormularioUsuario({ usuario, niveis, niveisFixos, niveisAdmin, niveisRh
   const nivel = form.nivel_acesso.trim().toLowerCase();
   const virouAdmin = niveisAdmin.includes(nivel);
   const virouRh = niveisRh.includes(nivel);
-  const comPainel = virouAdmin || virouRh;
+  const virouMarketing = niveisMarketing.includes(nivel);
+  const comPainel = virouAdmin || virouRh || virouMarketing;
   const precisaSenha = comPainel && !usuario.tem_senha;
 
   async function salvar(e) {
@@ -41,7 +42,7 @@ function FormularioUsuario({ usuario, niveis, niveisFixos, niveisAdmin, niveisRh
     if (!form.nome_completo.trim()) novosErros.nome_completo = 'Informe o nome.';
     if (!cpfValido(form.cpf)) novosErros.cpf = 'CPF inválido.';
     if (!form.nivel_acesso.trim()) novosErros.nivel_acesso = 'Informe o nível.';
-    if (precisaSenha && !form.senha) novosErros.senha = virouRh ? 'O RH precisa de senha para entrar no painel do RH.' : 'Administradores precisam de senha para entrar no painel.';
+    if (precisaSenha && !form.senha) novosErros.senha = virouAdmin ? 'Administradores precisam de senha para entrar no painel.' : 'Quem tem acesso ao painel precisa de senha.';
     if (form.senha && form.senha.length < senhaMinima) novosErros.senha = `Mínimo de ${senhaMinima} caracteres.`;
     setErros(novosErros);
     if (Object.keys(novosErros).length) return;
@@ -80,7 +81,7 @@ function FormularioUsuario({ usuario, niveis, niveisFixos, niveisAdmin, niveisRh
           <Campo rotulo="CPF" erro={erros.cpf}>
             {(id) => <input id={id} inputMode="numeric" placeholder="000.000.000-00" className={classeInput} value={form.cpf} onChange={(e) => mudar('cpf', formatarCpf(e.target.value))} aria-invalid={Boolean(erros.cpf)} />}
           </Campo>
-          <Campo rotulo="Nível de acesso" erro={erros.nivel_acesso} dica={virouAdmin ? 'Pode acessar o painel administrativo.' : virouRh ? 'Pode acessar o painel do RH (/rh).' : undefined}>
+          <Campo rotulo="Nível de acesso" erro={erros.nivel_acesso} dica={virouAdmin ? 'Vê todo o painel administrativo (inclusive o RH).' : virouRh ? 'Vê só as telas do RH no painel administrativo.' : virouMarketing ? 'Vê só Banners e Avisos no painel administrativo.' : undefined}>
             {(id) => niveisFixos ? (
               // O banco só aceita estes valores (coluna ENUM)
               <select
@@ -172,13 +173,14 @@ export default function Usuarios() {
   };
   const ehAdmin = (u) => dados?.niveisAdmin.includes(u.nivel_acesso?.toLowerCase());
   const ehRh = (u) => (dados?.niveisRh ?? []).includes(u.nivel_acesso?.toLowerCase());
-  const semSenha = (u) => (ehAdmin(u) || ehRh(u)) && !u.tem_senha;
+  const ehMarketing = (u) => (dados?.niveisMarketing ?? []).includes(u.nivel_acesso?.toLowerCase());
+  const semSenha = (u) => (ehAdmin(u) || ehRh(u) || ehMarketing(u)) && !u.tem_senha;
 
   return (
     <>
       <CabecalhoPagina
         titulo="Usuários"
-        descricao="Quem pode entrar no hub. Administradores acessam este painel e o RH acessa o painel do RH (/rh), ambos com senha."
+        descricao="Quem pode entrar no hub. Administradores (T.I.) veem todo este painel; RH e Marketing veem só as telas deles. Todos entram com senha."
         acoes={<Botao icone={Plus} onClick={() => setEditando({})}>Novo usuário</Botao>}
       />
       <EstadoCarregamento carregando={carregando} erro={erro} recarregar={recarregar}>
@@ -230,7 +232,7 @@ export default function Usuarios() {
                         </td>
                         <td className="hidden px-4 py-3 whitespace-nowrap text-gray-600 tabular-nums sm:table-cell">{formatarCpf(u.cpf)}</td>
                         <td className="hidden px-4 py-3 whitespace-nowrap md:table-cell">
-                          <Selo cor={ehAdmin(u) ? 'laranja' : ehRh(u) ? 'azul' : 'cinza'}>
+                          <Selo cor={ehAdmin(u) ? 'laranja' : ehRh(u) || ehMarketing(u) ? 'azul' : 'cinza'}>
                             {ehAdmin(u) && <KeyRound className="size-3" aria-hidden />}
                             {u.nivel_acesso}
                           </Selo>
@@ -282,6 +284,7 @@ export default function Usuarios() {
           niveisFixos={dados.niveisFixos}
           niveisAdmin={dados.niveisAdmin}
           niveisRh={dados.niveisRh ?? []}
+          niveisMarketing={dados.niveisMarketing ?? []}
           senhaMinima={dados.senhaMinima}
           ehVoceMesmo={editando.id === eu.id}
           aoFechar={() => setEditando(null)}
